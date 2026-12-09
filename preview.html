@@ -3,56 +3,49 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ship animation preview</title>
+  <title>Pull requests · example/harbor</title>
   <link rel="stylesheet" href="styles.css">
   <style>
     * { box-sizing: border-box; }
-    body { background: #0d1117; color: #e6edf3; font: 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 0; padding: 48px 24px; }
-    main { max-width: 1000px; margin: auto; }
-    h1 { font-size: 24px; margin: 0 0 8px; }
-    p { color: #8d96a0; line-height: 1.5; margin: 0 0 28px; }
-    ul { list-style: none; margin: 0; padding: 0; border: 1px solid #30363d; border-radius: 6px; overflow: hidden; }
-    li { min-height: 86px; padding: 16px 60px 14px 52px; border-bottom: 1px solid #30363d; position: relative; }
-    li:last-child { border-bottom: 0; }
-    li::marker { content: ''; }
-    .icon { position: absolute; left: 18px; top: 17px; color: #3fb950; font-size: 19px; }
-    .draft-icon { color: #8d96a0; }
-    a { color: #e6edf3; font-weight: 600; font-size: 16px; text-decoration: none; }
-    li > a { display: inline-block; }
-    a:hover { color: #58a6ff; text-decoration: underline; }
-    .meta a { font: inherit; }
-    .meta { margin-top: 9px; color: #8d96a0; font-size: 13px; }
-    .count { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: #8d96a0; font-size: 13px; }
-    .count svg { vertical-align: -2px; }
-    .icon svg { display: block; }
-    .status-green { color: #3fb950; }
-    .status-pending { color: #d29922; }
-    @media (max-width: 520px) {
-      body { padding: 28px 14px; }
-      li { padding-right: 52px; }
-      .count { display: none; }
-    }
-    button { background: #21262d; border: 1px solid #8b949e; color: #e6edf3; border-radius: 6px; padding: 7px 12px; cursor: pointer; margin-bottom: 18px; }
-    html[data-color-mode="light"] body { background: #fff; color: #1f2328; }
-    html[data-color-mode="light"] li { border-color: #d0d7de; }
-    html[data-color-mode="light"] a { color: #1f2328; }
-    html[data-color-mode="light"] p, html[data-color-mode="light"] .meta, html[data-color-mode="light"] .count { color: #57606a; }
-    html[data-color-mode="light"] button { background: #f6f8fa; color: #1f2328; }
+    body { margin: 0; color: #e6edf3; background: #0d1117; font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .top { height: 64px; display: flex; align-items: center; gap: 16px; padding: 0 32px; border-bottom: 1px solid #30363d; background: #010409; }
+    .mark { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #e6edf3; color: #0d1117; font-weight: bold; font-size: 19px; }
+    .crumb { font-weight: 600; color: #e6edf3; } .sep, .muted { color: #8d96a0; }
+    .nav { display: flex; gap: 28px; padding: 20px 36px 0; border-bottom: 1px solid #30363d; }
+    .nav span { padding-bottom: 14px; color: #b1bac4; } .nav .current { color: #e6edf3; border-bottom: 2px solid #fd8c73; font-weight: 600; }
+    .layout { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; padding: 32px; }
+    aside { color: #8d96a0; line-height: 2.8; } aside strong { color: #e6edf3; } aside .selected { color: #e6edf3; border-radius: 6px; background: #21262d; padding: 4px 10px; margin-left: -10px; }
+    h1 { margin: 0 0 22px; font-size: 24px; } .search { display: flex; align-items: center; height: 38px; border: 1px solid #3d444d; border-radius: 6px; color: #b1bac4; padding: 0 12px; margin-bottom: 20px; }
+    .list-head { display: flex; align-items: center; gap: 24px; padding: 14px 18px; border: 1px solid #30363d; border-bottom: 0; border-radius: 6px 6px 0 0; background: #161b22; color: #8d96a0; }
+    .list-head strong { color: #e6edf3; } .filters { margin-left: auto; font-size: 12px; }
+    ul { list-style: none; margin: 0; padding: 0; border: 1px solid #30363d; border-radius: 0 0 6px 6px; overflow: hidden; }
+    li { min-height: 88px; padding: 17px 72px 15px 70px; border-bottom: 1px solid #30363d; position: relative; }
+    li:last-child { border-bottom: 0; } .checkbox { position: absolute; top: 21px; left: 18px; width: 16px; height: 16px; border: 1px solid #6e7681; border-radius: 4px; background: #0d1117; }
+    .pr-icon { position: absolute; top: 19px; left: 44px; color: #3fb950; } .draft .pr-icon { color: #8d96a0; }
+    h3 { margin: 0; line-height: 21px; font-size: 15px; } a { color: #e6edf3; text-decoration: none; } h3 a:hover { color: #58a6ff; text-decoration: underline; }
+    .meta { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 9px; color: #8d96a0; font-size: 12px; }
+    .meta button { border: 0; padding: 0; background: none; color: inherit; font: inherit; } .meta .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: #3fb950; } .meta .pending { background: #d29922; }
+    .comments { position: absolute; right: 20px; top: 23px; color: #8d96a0; font-size: 12px; }
+    .hint { margin-top: 14px; color: #8d96a0; font-size: 12px; }
+    @media (max-width: 850px) { .layout { display: block; padding: 20px; } aside { display: none; } .filters { display: none; } }
+    @media (max-width: 520px) { .top { padding: 0 16px; } .nav { padding-left: 16px; gap: 16px; } li { padding-right: 35px; } .comments { display: none; } }
   </style>
 </head>
 <body>
-<main>
-  <h1>Ship animation preview</h1>
-  <p>Hover over the approved pull request with green checks to sail the ship through the row. The ship fades out as it continues right when you move away. A PR with pending checks has no ship.</p>
-  <button type="button" id="theme">Switch to light mode</button>
-  <ul aria-label="Example pull requests">
-    <li><span class="icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="4" cy="3" r="1.6"/><circle cx="4" cy="13" r="1.6"/><circle cx="12" cy="13" r="1.6"/><path d="M4 5v6M12 11V7c0-2-1.3-3-3.5-3H8m2-2L8 4l2 2"/></svg></span><a href="#review">Improve the account settings layout</a><div class="meta">#104 · alex opened 2 hours ago · Review required · ✓ 8/8 checks</div><span class="count"><svg aria-label="comments" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 2.5h12v8H7l-4 3v-3H2z" stroke-linejoin="round"/></svg> 3</span></li>
-    <li class="gha-approved-row gha-ship-row"><span class="icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="4" cy="3" r="1.6"/><circle cx="4" cy="13" r="1.6"/><circle cx="12" cy="13" r="1.6"/><path d="M4 5v6M12 11V7c0-2-1.3-3-3.5-3H8m2-2L8 4l2 2"/></svg></span><a href="#approved">Fix the display name in the dashboard</a><div class="meta">#103 · sam opened yesterday · <a aria-label="2 review approvals" href="#approved">Approved</a> · <span class="status-green" aria-label="All checks passing">●</span> 12/12 checks</div><span class="count"><svg aria-label="comments" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 2.5h12v8H7l-4 3v-3H2z" stroke-linejoin="round"/></svg> 5</span></li>
-    <li class="gha-approved-row gha-checks-not-passing"><span class="icon" aria-hidden="true">⑂</span><a href="#pending">Update the account dashboard</a><div class="meta">#105 · jordan opened 30 minutes ago · Approved · <span class="status-pending" aria-label="Checks pending">●</span> 18/19 checks</div><span class="count">5 comments</span></li>
-    <li class="gha-draft-row"><span class="icon draft-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="4" cy="3" r="1.6"/><circle cx="4" cy="13" r="1.6"/><circle cx="12" cy="13" r="1.6"/><path d="M4 5v6M12 11V7c0-2-1.3-3-3.5-3H8m2-2L8 4l2 2"/></svg></span><a href="#draft">Explore a new onboarding flow</a><div class="meta">#102 · taylor opened yesterday · Draft · Review required</div><span class="count"><svg aria-label="comments" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 2.5h12v8H7l-4 3v-3H2z" stroke-linejoin="round"/></svg> 2</span></li>
-  </ul>
-</main>
-<script src="ship.js"></script>
-<script src="preview.js"></script>
+  <header class="top"><span class="mark" aria-hidden="true">◕</span><span class="crumb">example <span class="sep">/</span> harbor</span><span class="muted">▾</span></header>
+  <nav class="nav" aria-label="Repository"><span>Code</span><span>Issues</span><span class="current">Pull requests</span><span>Actions</span><span>Projects</span></nav>
+  <div class="layout">
+    <aside><div class="selected">◉ &nbsp; Pull requests</div><div>◷ &nbsp; Authored by me</div><div>◎ &nbsp; Assigned to me</div><div>♧ &nbsp; Review requests</div><br><strong>Pages</strong><div>◫ &nbsp; Milestones</div><div>◇ &nbsp; Labels</div></aside>
+    <main><h1>All pull requests</h1><div class="search">⌕ &nbsp; is:pr state:open</div>
+      <div class="list-head"><strong>⑂ &nbsp; 4 Open</strong><span>✓ &nbsp; 128 Closed</span><span class="filters">Author ▾ &nbsp;&nbsp; Label ▾ &nbsp;&nbsp; Reviews ▾ &nbsp;&nbsp; Sort ▾</span></div>
+      <ul role="list" aria-label="Pull requests">
+        <li id="example-list-view-node-1"><span class="checkbox" aria-hidden="true"></span><span class="pr-icon" aria-hidden="true">⑂</span><div><h3><a data-testid="listitem-title-link" href="#review">Improve search results for new arrivals</a></h3><div class="meta"><span>#104 · <a data-testid="author-filter-link" href="#review">alex</a> opened 2 hours ago · </span><span data-testid="review-decision-icon"><button aria-label="Filter by review: Review required">Review required</button></span><span> · </span><button data-testid="checks-status-badge-button" aria-label="12/12 checks passing"><span class="dot"></span> &nbsp;12/12</button></div></div><span class="comments">▢ &nbsp; 3</span></li>
+        <li id="example-list-view-node-2" class="gha-approved-row gha-checks-not-passing"><span class="checkbox" aria-hidden="true"></span><span class="pr-icon" aria-hidden="true">⑂</span><div><h3><a data-testid="listitem-title-link" href="#pending">Add a compact view for collections</a></h3><div class="meta"><span>#103 · <a data-testid="author-filter-link" href="#pending">sam</a> opened yesterday · </span><span data-testid="review-decision-icon"><button aria-label="Filter by review: Approved" aria-describedby="review-103">Approved</button><span id="review-103" role="tooltip" hidden>1 review approval</span></span><span> · </span><button data-testid="checks-status-badge-button" aria-label="11/12 checks passing"><span class="dot pending"></span> &nbsp;11/12</button></div></div><span class="comments">▢ &nbsp; 5</span></li>
+        <li id="example-list-view-node-3" class="gha-approved-row gha-ship-row"><span class="checkbox" aria-hidden="true"></span><span class="pr-icon" aria-hidden="true">⑂</span><div><h3><a data-testid="listitem-title-link" href="#approved">Polish the welcome screen</a></h3><div class="meta"><span>#102 · <a data-testid="author-filter-link" href="#approved">taylor</a> opened yesterday · </span><span data-testid="review-decision-icon"><button aria-label="Filter by review: Approved" aria-describedby="review-102">Approved</button><span id="review-102" role="tooltip" hidden>1 review approval</span></span><span> · </span><button data-testid="checks-status-badge-button" aria-label="12/12 checks passing"><span class="dot"></span> &nbsp;12/12</button></div></div><span class="comments">▢ &nbsp; 2</span></li>
+        <li id="example-list-view-node-4" class="gha-draft-row draft"><span class="checkbox" aria-hidden="true"></span><span class="pr-icon" aria-label="Draft pull request">⑂</span><div><h3><a data-testid="listitem-title-link" href="#draft">Explore an easier onboarding flow</a></h3><div class="meta"><span>#101 · <a data-testid="author-filter-link" href="#draft">morgan</a> opened 2 days ago · Draft · </span><span data-testid="review-decision-icon"><button aria-label="Filter by review: Review required">Review required</button></span></div></div><span class="comments">▢ &nbsp; 1</span></li>
+      </ul><p class="hint">Fictional example · Hover over the approved row with passing checks to see the boat.</p>
+    </main>
+  </div>
+  <script src="ship.js"></script>
 </body>
 </html>
