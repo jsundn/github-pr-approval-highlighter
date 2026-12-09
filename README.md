@@ -31,5 +31,5 @@ Settings (toggle approved/draft highlighting) are stored in `chrome.storage.sync
 
 ## Development
 
-Run the behavior checks with Node.js: `node --test test/content.test.js`. The extension relies on GitHub’s page markup, which may change over time. GitHub’s newer PR list can render review status differently; approval highlighting there has not yet been verified.
+Run the behavior checks with Node.js: `node --test test/content.test.js`. The extension relies on GitHub’s page markup, which may change over time. The newer review badge is covered by a synthetic fixture; live extension rendering still needs verification.
 

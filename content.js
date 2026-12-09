@@ -11,13 +11,17 @@
     document.querySelectorAll('[id^="issue_"], li').forEach(row => {
       // GitHub's newer list uses list items with a PR title link.
       if (!row.id.startsWith('issue_') && !row.querySelector('a[data-testid="listitem-title-link"][href*="/pull/"]')) return;
-      const badges = Array.from(row.querySelectorAll('.tooltipped, [aria-label]')); 
+      const badges = Array.from(row.querySelectorAll('.tooltipped, [aria-label]'));
       const approval = badges.find(el => {
         const label = (el.getAttribute('aria-label') || '').toLowerCase();
         const text = (el.textContent || '').toLowerCase();
-        return label.includes('approval') && text.includes('approved');
+        return (label.includes('approval') && text.includes('approved')) ||
+          (label === 'filter by review: approved' && text.includes('approved'));
       });
-      const match = approval && (approval.getAttribute('aria-label') || '').match(/^(\d+)\s+review\s+approval/i);
+      const description = approval && (approval.getAttribute('aria-describedby') || '').split(/\s+/)
+        .map(id => document.getElementById(id)?.textContent || '').join(' ');
+      const countText = approval && ((approval.getAttribute('aria-label') || '') + ' ' + description);
+      const match = countText && countText.match(/\b(\d+)\s+review\s+approvals?/i);
       const approved = isList && settings.highlightApproved && Boolean(approval);
       const draft = isList && settings.highlightDraft && badges.some(el =>
         /\bdraft\b/i.test(el.getAttribute('aria-label') || '')
@@ -55,7 +59,7 @@
   const observer = new MutationObserver(scheduleRun);
   observer.observe(document.body, {
     childList: true, subtree: true, characterData: true,
-    attributes: true, attributeFilter: ['aria-label', 'class'],
+    attributes: true, attributeFilter: ['aria-label', 'aria-describedby', 'class'],
   });
   window.addEventListener('popstate', scheduleRun);
   document.addEventListener('turbo:load', scheduleRun);

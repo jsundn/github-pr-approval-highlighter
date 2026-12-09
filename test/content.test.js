@@ -14,11 +14,12 @@ function setup() {
       toggle: (name, enabled) => enabled ? classes.add(name) : classes.delete(name),
     },
   };
+  const descriptions = {};
   const listeners = {};
   const queue = [];
   let observeOptions, changed, observerCallback;
   const document = {
-    body: {}, querySelectorAll: () => [row],
+    body: {}, querySelectorAll: () => [row], getElementById: id => descriptions[id] || null,
     addEventListener: (event, fn) => { listeners[event] = fn; },
   };
   const window = { location: { pathname: '/owner/repo/pulls' }, addEventListener: (event, fn) => { listeners[event] = fn; } };
@@ -30,7 +31,7 @@ function setup() {
   vm.runInNewContext(fs.readFileSync('content.js', 'utf8'), { document, window, chrome, MutationObserver, setTimeout: fn => queue.push(fn) });
   const flush = () => { while (queue.length) queue.shift()(); };
   const badge = (label, text) => ({ getAttribute: name => name === 'aria-label' ? label : null, textContent: text });
-  return { row, classes, window, listeners, flush, badge, mutate: () => observerCallback(), change: (...args) => changed(...args), observeOptions };
+  return { row, classes, window, listeners, flush, badge, descriptions, mutate: () => observerCallback(), change: (...args) => changed(...args), observeOptions };
 }
 
 test('reconciles approval and draft state as GitHub changes rows', () => {
@@ -68,4 +69,16 @@ test('recognizes draft icons in the newer PR list', () => {
   s.row.querySelector = () => null;
   s.classes.clear(); s.mutate(); s.flush();
   assert.equal(s.classes.size, 0);
+});
+
+
+test('reads GitHub’s modern review badge and described approval count', () => {
+  const s = setup();
+  s.row.id = '_list-view-node_1';
+  s.row.querySelector = () => ({ href: '/owner/repo/pull/42' });
+  s.descriptions.review = { textContent: '2 review approvals' };
+  s.row.badges = [{ textContent: 'Approved', getAttribute: name => ({ 'aria-label': 'Filter by review: Approved', 'aria-describedby': 'review' })[name] || null }];
+  s.flush();
+  assert.ok(s.classes.has('gha-approved-row'));
+  assert.ok(s.classes.has('gha-approved-row-pulse'));
 });
