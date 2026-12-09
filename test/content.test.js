@@ -38,10 +38,10 @@ test('reconciles approval and draft state as GitHub changes rows', () => {
   const s = setup();
   s.row.badges = [s.badge('2 review approvals', 'Approved'), s.badge('Draft', '')];
   s.flush();
-  assert.deepEqual([...s.classes].sort(), ['gha-approved-row', 'gha-approved-row-pulse', 'gha-draft-row']);
+  assert.deepEqual([...s.classes].sort(), ['gha-approved-row', 'gha-draft-row']);
   s.row.badges = [s.badge('1 review approval', 'Approved')];
   s.mutate(); s.flush();
-  assert.deepEqual([...s.classes], ['gha-approved-row']);
+  assert.deepEqual([...s.classes].sort(), ['gha-approved-row', 'gha-checks-not-passing']);
   s.row.badges = []; s.mutate(); s.flush();
   assert.equal(s.classes.size, 0);
   assert.equal(s.observeOptions.characterData, true);
@@ -80,7 +80,6 @@ test('reads GitHub’s modern review badge and described approval count', () => 
   s.row.badges = [{ textContent: 'Approved', getAttribute: name => ({ 'aria-label': 'Filter by review: Approved', 'aria-describedby': 'review' })[name] || null }];
   s.flush();
   assert.ok(s.classes.has('gha-approved-row'));
-  assert.ok(s.classes.has('gha-approved-row-pulse'));
 });
 
 test('shows the boat only when the configured approval count is met', () => {
@@ -90,10 +89,29 @@ test('shows the boat only when the configured approval count is met', () => {
   assert.equal(s.classes.has('gha-ship-row'), false);
   s.change({ shipMinApprovals: { newValue: 2 } }, 'sync'); s.flush();
   assert.equal(s.classes.has('gha-ship-row'), false);
-  s.row.badges = [s.badge('2 review approvals', 'Approved')]; s.mutate(); s.flush();
+  s.row.badges = [s.badge('2 review approvals', 'Approved'), s.badge('19/19 checks passing', '19/19')]; s.mutate(); s.flush();
   assert.ok(s.classes.has('gha-ship-row'));
   s.row.badges.push(s.badge('Draft pull request', '')); s.mutate(); s.flush();
   assert.equal(s.classes.has('gha-ship-row'), false);
+  s.change({ highlightDraft: { newValue: false } }, 'sync'); s.flush();
+  assert.equal(s.classes.has('gha-ship-row'), false);
   s.row.badges = [s.badge('approval', 'Approved')]; s.mutate(); s.flush();
+  assert.equal(s.classes.has('gha-ship-row'), false);
+});
+
+
+test('requires all checks to be passing and responds to check state changes', () => {
+  const s = setup();
+  const approved = s.badge('2 review approvals', 'Approved');
+  s.change({ shipMinApprovals: { newValue: 2 } }, 'sync');
+  for (const label of ['18/19 checks passing', '1/19 checks failing', 'Checks pending', '0/0 checks passing', '']) {
+    s.row.badges = [approved, s.badge(label, '')]; s.mutate(); s.flush();
+    assert.equal(s.classes.has('gha-ship-row'), false, label);
+    assert.equal(s.classes.has('gha-checks-not-passing'), true, label);
+  }
+  s.row.badges = [approved, s.badge('19/19 checks passing', '')]; s.mutate(); s.flush();
+  assert.equal(s.classes.has('gha-ship-row'), true);
+  assert.equal(s.classes.has('gha-checks-not-passing'), false);
+  s.row.badges = [approved, s.badge('18/19 checks passing', '')]; s.mutate(); s.flush();
   assert.equal(s.classes.has('gha-ship-row'), false);
 });

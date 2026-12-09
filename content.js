@@ -23,16 +23,23 @@
       const countText = approval && ((approval.getAttribute('aria-label') || '') + ' ' + description);
       const match = countText && countText.match(/\b(\d+)\s+review\s+approvals?/i);
       const approved = isList && settings.highlightApproved && Boolean(approval);
-      const draft = isList && settings.highlightDraft && badges.some(el =>
+      const draft = badges.some(el =>
         /\bdraft\b/i.test(el.getAttribute('aria-label') || '')
       );
       // Avoid changing attributes when the state is already correct: our observer
       // also watches GitHub's attribute changes.
       setClass(row, 'gha-approved-row', approved);
-      setClass(row, 'gha-approved-row-pulse', approved && Boolean(match) && Number(match[1]) > 1);
-      setClass(row, 'gha-draft-row', draft);
+      setClass(row, 'gha-draft-row', isList && settings.highlightDraft && draft);
       const threshold = Number(settings.shipMinApprovals);
-      setClass(row, 'gha-ship-row', approved && !draft && Number.isInteger(threshold) && threshold > 0 && Boolean(match) && Number(match[1]) >= threshold);
+      // GitHub's list labels its check indicator, for example '18/19 checks
+      // passing'. Require a positive, complete count; unknown states fail closed.
+      const checksPassed = badges.some(el => {
+        const label = (el.getAttribute('aria-label') || '').trim();
+        const checks = label.match(/^(\d+)\s*\/\s*(\d+)\s+checks? passing$/i);
+        return checks && Number(checks[2]) > 0 && Number(checks[1]) === Number(checks[2]);
+      });
+      setClass(row, 'gha-checks-not-passing', approved && !draft && !checksPassed);
+      setClass(row, 'gha-ship-row', approved && !draft && checksPassed && Number.isInteger(threshold) && threshold > 0 && Boolean(match) && Number(match[1]) >= threshold);
     });
   }
 
