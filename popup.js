@@ -3,7 +3,7 @@
 const DEFAULT_SETTINGS = {
   highlightApproved: true,
   highlightDraft: true,
-  shipMinApprovals: 0,
+  shipMinApprovals: 1,
 };
 
 document.addEventListener('DOMContentLoaded', () => {
