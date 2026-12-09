@@ -1,0 +1,273 @@
+// The same hover renderer runs in the content script and the offline preview.
+(() => {
+  'use strict';
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const width = 270;
+  const shipWidth = 98;
+  const shipInset = 38;
+  const speed = 85; // CSS pixels per second
+  const gridWidth = 180;
+  const gridHeight = 54;
+  const cellSize = width / gridWidth;
+  const stepTime = cellSize / speed;
+  if (globalThis.chrome?.runtime?.getURL) {
+    const art = chrome.runtime.getURL('icons/cargo-ship.svg');
+    document.documentElement.style.setProperty('--gha-ship-art', `url("${art}")`);
+  }
+  let active = null;
+
+  function stopVoyage() {
+    if (!active) return;
+    cancelAnimationFrame(active.frame);
+    active.row.removeEventListener('pointerleave', leaveVoyage);
+    active.overlay.remove();
+    active = null;
+  }
+
+  function leaveVoyage() {
+    if (active && active.leftAt === null) active.leftAt = performance.now();
+  }
+
+  // A damped 2D wave equation on a grid travelling with the ship. Passing
+  // water moves one cell aft per step. Bow pressure and prop wash excite it.
+  function createWater(canvas, breakers) {
+    canvas.width = gridWidth;
+    canvas.height = gridHeight;
+    breakers.width = gridWidth;
+    breakers.height = gridHeight;
+    const ctx = canvas.getContext('2d');
+    const foreground = breakers.getContext('2d');
+    if (!ctx || !foreground) return null;
+    const count = gridWidth * gridHeight;
+    let previous = new Float32Array(count);
+    let current = new Float32Array(count);
+    let next = new Float32Array(count);
+    let foam = new Float32Array(count);
+    let nextFoam = new Float32Array(count);
+    const coverage = new Float32Array(count);
+    const sidewaysFlow = new Float32Array(count);
+    const nearSide = new Float32Array(gridWidth);
+    const farSide = new Float32Array(gridWidth);
+    const texture = ctx.createImageData(gridWidth, gridHeight);
+    const pixels = texture.data;
+    const spray = foreground.createImageData(gridWidth, gridHeight);
+    const center = 31;
+    const bow = Math.round((shipInset + 2.5) / cellSize);
+    const stern = bow + 61;
+    let phase = 0;
+
+    // Sample the projected waterline of the pitched, three-quarter-view hull.
+    // The visible side sits lower in the image than its far counterpart.
+    const stations = [[0, 0, 0], [.07, 3.5, -2.5], [.17, 7.6, -4.4],
+      [.74, 7.1, -3.8], [.91, 6.3, -3.1], [1, 3.1, -1.9]];
+    let section = 0;
+    for (let x = 0; x < gridWidth; x++) {
+      const t = Math.max(0, Math.min(1, (x - bow) / (stern - bow)));
+      while (section < stations.length - 2 && t > stations[section + 1][0]) section++;
+      const a = stations[section], b = stations[section + 1];
+      const blend = (t - a[0]) / (b[0] - a[0]);
+      const aft = Math.max(0, x - stern);
+      nearSide[x] = center + a[1] + blend * (b[1] - a[1]) + aft * .17;
+      farSide[x] = center + a[2] + blend * (b[2] - a[2]) - aft * .15;
+      for (let y = 0; y < gridHeight; y++) {
+        const i = y * gridWidth + x;
+        const across = y - center;
+        const behind = x - bow;
+        const beam = Math.min(20, 3.8 * Math.sqrt(Math.max(0, behind + 7))) + aft * .08;
+        const edge = Math.max(0, 1 - (across / (beam + .1)) ** 2);
+        const tail = Math.min(1, (gridWidth - x) / 58);
+        const bank = Math.min(1, y / 6, (gridHeight - 1 - y) / 6);
+        coverage[i] = edge * tail * tail * bank * Math.max(0, Math.min(1, (behind + 7) / 4));
+        if (x > bow) {
+          const side = across >= 0 ? nearSide : farSide;
+          const slip = Math.exp(-((y - side[x]) ** 2) / 46);
+          sidewaysFlow[i] = Math.max(-.8, Math.min(.8, side[x] - side[x - 1])) * slip;
+        }
+      }
+    }
+
+    // Sub-cell injection keeps newly broken foam attached to the waterline.
+    function shedFoam(x, y, amount) {
+      const lower = Math.floor(y);
+      const fraction = y - lower;
+      const i = lower * gridWidth + x;
+      nextFoam[i] = Math.min(1, nextFoam[i] + amount * (1 - fraction));
+      nextFoam[i + gridWidth] = Math.min(1, nextFoam[i + gridWidth] + amount * fraction);
+    }
+
+    function step(thrust) {
+      phase += stepTime;
+      for (let y = 1; y < gridHeight - 1; y++) {
+        for (let x = 2; x < gridWidth - 1; x++) {
+          const i = y * gridWidth + x;
+          const source = i - 1;
+          const h = current[source];
+          const laplacian = current[source - 1] + current[source + 1]
+            + current[source - gridWidth] + current[source + gridWidth] - 4 * h;
+          next[i] = h + .907 * (h - previous[source - 1]) + .25 * laplacian;
+          const drift = sidewaysFlow[i];
+          const neighbour = source - Math.sign(drift) * gridWidth;
+          const transported = foam[source] + Math.abs(drift) * (foam[neighbour] - foam[source]);
+          nextFoam[i] = transported * .964
+            + .009 * (foam[source - gridWidth] + foam[source + gridWidth]);
+        }
+      }
+      const pitch = 1 + .14 * Math.sin(phase * 5.3);
+      // A low crest begins just ahead of the stem and breaks at the shoulders.
+      for (let across = -5; across <= 5; across++) {
+        const front = bow - 1.8 + .125 * across * across + .25 * Math.sin(phase * 4 + across);
+        const ix = Math.floor(front);
+        const fraction = front - ix;
+        const i = (center + across) * gridWidth + ix;
+        const pressure = .29 * (1 - (across / 6) ** 2) * pitch * thrust;
+        next[i] += pressure * (1 - fraction);
+        next[i + 1] += pressure * fraction;
+        next[i + 2] -= pressure * .86;
+        nextFoam[i] += pressure * .59 * (1 - fraction);
+        nextFoam[i + 1] += pressure * .59 * fraction;
+      }
+      for (const side of [-1, 1]) {
+        const edge = side === 1 ? nearSide : farSide;
+        for (const offset of [2, 6, 11, 23, 36]) {
+          const x = bow + offset;
+          const surge = Math.sin(phase * 5.2 + offset * .28 + side)
+            + .55 * Math.sin(phase * 8.4 + offset * .57 - side);
+          const strength = (.15 + .63 * Math.max(0, surge)) / (1 + offset * .038);
+          const y = edge[x] + side * (.6 + .38 * surge);
+          shedFoam(x, y, strength * thrust);
+          const i = Math.round(y) * gridWidth + x;
+          next[i] += strength * thrust * .22;
+          next[i + 2] -= strength * thrust * .17;
+        }
+        const eddy = Math.sin(phase * 6.4 + side * 1.4);
+        const outlet = center + 2 + side * (1.3 + eddy);
+        const propeller = Math.round(outlet) * gridWidth + stern;
+        next[propeller] += (.27 + .48 * eddy) * thrust;
+        next[propeller + side * gridWidth + 2] -= .34 * eddy * thrust;
+        shedFoam(stern, outlet, (.27 + .15 * eddy) * thrust);
+      }
+      const oldFoam = foam;
+      foam = nextFoam;
+      nextFoam = oldFoam;
+      const spare = previous;
+      previous = current;
+      current = next;
+      next = spare;
+    }
+
+    function paint() {
+      for (let y = 1; y < gridHeight - 1; y++) {
+        for (let x = 2; x < gridWidth - 1; x++) {
+          const i = y * gridWidth + x;
+          const mask = coverage[i];
+          if (!mask) continue;
+          const normalX = current[i - 1] - current[i + 1];
+          const normalY = current[i - gridWidth] - current[i + gridWidth];
+          // Advected foam clings to the hull, then loosens into flecks aft.
+          // Light follows the slope of the waves underneath the foam.
+          const grain = Math.sin(x * .57 - phase * 7.1 + 1.45 * Math.sin(y * .66 + x * .17 + phase * 2.2));
+          const slope = Math.abs(normalX) + Math.abs(normalY);
+          const illumination = normalY * .78 - normalX * .44;
+          const aeration = foam[i] * (.88 + .25 * grain);
+          const froth = Math.max(0, Math.min(1, (aeration + slope * .36 - .24) * 2.5));
+          const turquoise = Math.max(0, Math.min(1, .34 + illumination * 2 + aeration * .75 + .08 * grain));
+          const opacity = Math.min(.91, slope * .88 + aeration * 1.18 + .015);
+          const p = i * 4;
+          pixels[p] = 18 + turquoise * 42 + froth * 149;
+          pixels[p + 1] = 96 + turquoise * 85 + froth * 61;
+          pixels[p + 2] = 110 + turquoise * 70 + froth * 49;
+          pixels[p + 3] = 255 * mask * opacity;
+        }
+      }
+      // Near-side breakers sometimes lap across the painted steel. Composite
+      // only those foam fragments in front of the sprite, in a two-cell band.
+      for (let x = bow; x < stern; x++) {
+        const surface = nearSide[x];
+        const from = Math.floor(surface - 1.8);
+        for (let y = from; y <= Math.ceil(surface + 1.2); y++) {
+          const i = y * gridWidth + x;
+          const p = i * 4;
+          const ripple = Math.sin(x * .74 - phase * 7.4 + Math.sin(x * .27 - phase * 3.2));
+          const distance = y - surface + .6 + .5 * ripple;
+          const fringe = Math.max(0, 1 - Math.abs(distance) / 1.4);
+          const broken = Math.max(0, Math.min(1, (foam[i + gridWidth] - .15) * 2.8 + ripple * .38));
+          spray.data[p] = 149 + broken * 43;
+          spray.data[p + 1] = 201 + broken * 24;
+          spray.data[p + 2] = 194 + broken * 19;
+          spray.data[p + 3] = 202 * fringe * broken;
+        }
+      }
+      ctx.putImageData(texture, 0, 0);
+      foreground.putImageData(spray, 0, 0, bow, center - 2, stern - bow, 15);
+    }
+    return { step, paint };
+  }
+
+  function startVoyage(row) {
+    stopVoyage();
+    const canvas = document.createElement('canvas');
+    const breakers = document.createElement('canvas');
+    breakers.className = 'gha-ship-breakers';
+    const water = createWater(canvas, breakers);
+    if (!water) return;
+    const vessel = document.createElement('span');
+    vessel.className = 'gha-ship-vessel';
+    vessel.append(canvas);
+    vessel.append(breakers);
+    const overlay = document.createElement('span');
+    overlay.className = 'gha-voyage';
+    overlay.setAttribute('aria-hidden', 'true');
+    overlay.append(vessel);
+    row.append(overlay);
+    row.addEventListener('pointerleave', leaveVoyage);
+    active = { row, overlay, frame: 0, leftAt: null };
+    const start = performance.now();
+    const berth = 12;
+    const startX = berth - (width - shipInset - shipWidth);
+    const endX = overlay.clientWidth;
+    const duration = (endX - startX) / speed;
+    let simulatedTime = 0;
+    let lastPaint = -1;
+
+    function render(now) {
+      if (!overlay.isConnected || !row.classList.contains('gha-ship-row')) {
+        stopVoyage();
+        return;
+      }
+      const time = Math.max(0, (now - start) / 1000);
+      const progress = Math.min(1, time / duration);
+      const x = startX + speed * time;
+      vessel.style.transform = `translate3d(${x}px, 0, 0) scaleX(-1)`;
+
+      const fade = active.leftAt === null ? 1 : Math.max(0, 1 - (now - active.leftAt) / 900);
+      if (progress >= 1 || fade <= 0) {
+        stopVoyage();
+        return;
+      }
+      overlay.style.opacity = fade;
+      simulatedTime = Math.max(simulatedTime, time - .12);
+      while (simulatedTime + stepTime <= time) {
+        water.step(1);
+        simulatedTime += stepTime;
+      }
+      if (time - lastPaint >= 1 / 32) {
+        water.paint();
+        lastPaint = time;
+      }
+      canvas.style.opacity = breakers.style.opacity = Math.min(1, time * 2);
+      active.frame = requestAnimationFrame(render);
+    }
+    render(start);
+  }
+
+  document.addEventListener('pointerover', event => {
+    if (reducedMotion.matches || event.pointerType === 'touch') return;
+    const row = event.target.closest?.('.gha-ship-row');
+    if (row && !row.contains(event.relatedTarget) && (active?.row !== row || active.leftAt !== null)) startVoyage(row);
+  });
+  reducedMotion.addEventListener('change', stopVoyage);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopVoyage();
+  });
+})();

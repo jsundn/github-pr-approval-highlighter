@@ -1,119 +1,76 @@
 // GitHub PR Approval Highlighter
-// Watches for approved/draft PRs and makes them visually unmistakable
-
 (function () {
   'use strict';
 
-  const DEFAULT_SETTINGS = {
-    highlightApproved: true,
-    highlightDraft: true,
-  };
-
+  const DEFAULT_SETTINGS = { highlightApproved: true, highlightDraft: true, shipMinApprovals: 0 };
   let settings = { ...DEFAULT_SETTINGS };
-
-  // ─── PR List Page (github.com/*/pulls) ──────────────────────────────────────
-
-  function tagApprovedRows() {
-    document.querySelectorAll('[id^="issue_"]').forEach(row => {
-      if (row.dataset.approvalTagged) return;
-
-      // Look for elements with class "tooltipped" whose aria-label includes
-      // "approval" and whose visible text includes "approved".
-      const approvedEl = Array.from(row.querySelectorAll('.tooltipped')).find(el => {
-        const label = (el.getAttribute('aria-label') || '').toLowerCase();
-        const text  = (el.textContent || '').toLowerCase();
-        return label.includes('approval') && text.includes('approved');
-      });
-
-      if (!approvedEl) return;
-
-      row.dataset.approvalTagged = 'true';
-
-      // Parse the approval count from aria-label (e.g. "2 review approval")
-      const label = (approvedEl.getAttribute('aria-label') || '').toLowerCase();
-      const match = label.match(/^(\d+)\s+review\s+approval/);
-      const count = match ? parseInt(match[1], 10) : 1;
-
-      if (count > 1) {
-        row.classList.add('gha-approved-row', 'gha-approved-row-pulse');
-      } else {
-        row.classList.add('gha-approved-row');
-      }
-    });
-  }
-
-  function untagApprovedRows() {
-    document.querySelectorAll('[id^="issue_"][data-approval-tagged]').forEach(row => {
-      row.classList.remove('gha-approved-row', 'gha-approved-row-pulse');
-      delete row.dataset.approvalTagged;
-    });
-  }
-
-  function tagDraftRows() {
-    document.querySelectorAll('[id^="issue_"]').forEach(row => {
-      if (row.dataset.draftTagged) return;
-
-      // Look for a .tooltipped element whose aria-label includes "Draft"
-      const draftEl = Array.from(row.querySelectorAll('.tooltipped')).find(el => {
-        return el.getAttribute('aria-label')?.includes('Draft');
-      });
-
-      if (!draftEl) return;
-
-      row.dataset.draftTagged = 'true';
-      row.classList.add('gha-draft-row');
-    });
-  }
-
-  function untagDraftRows() {
-    document.querySelectorAll('[id^="issue_"][data-draft-tagged]').forEach(row => {
-      row.classList.remove('gha-draft-row');
-      delete row.dataset.draftTagged;
-    });
-  }
-
-  // ─── Runner ─────────────────────────────────────────────────────────────────
+  let scheduled = false;
 
   function run() {
-    if (/\/pulls/.test(window.location.pathname) || window.location.pathname === '/') {
-      if (settings.highlightApproved) tagApprovedRows();
-      if (settings.highlightDraft)   tagDraftRows();
-    }
+    const isList = /^\/[^/]+\/[^/]+\/pulls\/?$/.test(window.location.pathname) || window.location.pathname === '/';
+    document.querySelectorAll('[id^="issue_"], li').forEach(row => {
+      // GitHub's newer list uses list items with a PR title link.
+      if (!row.id.startsWith('issue_') && !row.querySelector('a[data-testid="listitem-title-link"][href*="/pull/"]')) return;
+      const badges = Array.from(row.querySelectorAll('.tooltipped, [aria-label]'));
+      const approval = badges.find(el => {
+        const label = (el.getAttribute('aria-label') || '').toLowerCase();
+        const text = (el.textContent || '').toLowerCase();
+        return (label.includes('approval') && text.includes('approved')) ||
+          (label === 'filter by review: approved' && text.includes('approved'));
+      });
+      const description = approval && (approval.getAttribute('aria-describedby') || '').split(/\s+/)
+        .map(id => document.getElementById(id)?.textContent || '').join(' ');
+      const countText = approval && ((approval.getAttribute('aria-label') || '') + ' ' + description);
+      const match = countText && countText.match(/\b(\d+)\s+review\s+approvals?/i);
+      const approved = isList && settings.highlightApproved && Boolean(approval);
+      const draft = badges.some(el =>
+        /\bdraft\b/i.test(el.getAttribute('aria-label') || '')
+      );
+      // Avoid changing attributes when the state is already correct: our observer
+      // also watches GitHub's attribute changes.
+      setClass(row, 'gha-approved-row', approved);
+      setClass(row, 'gha-draft-row', isList && settings.highlightDraft && draft);
+      const threshold = Number(settings.shipMinApprovals);
+      // GitHub's list labels its check indicator, for example '18/19 checks
+      // passing'. Require a positive, complete count; unknown states fail closed.
+      const checksPassed = badges.some(el => {
+        const label = (el.getAttribute('aria-label') || '').trim();
+        const checks = label.match(/^(\d+)\s*\/\s*(\d+)\s+checks? passing$/i);
+        return checks && Number(checks[2]) > 0 && Number(checks[1]) === Number(checks[2]);
+      });
+      setClass(row, 'gha-checks-not-passing', approved && !draft && !checksPassed);
+      setClass(row, 'gha-ship-row', approved && !draft && checksPassed && Number.isInteger(threshold) && threshold > 0 && Boolean(match) && Number(match[1]) >= threshold);
+    });
   }
 
-  function applySettings(newSettings) {
-    const prev = { ...settings };
-    settings = { ...DEFAULT_SETTINGS, ...newSettings };
-
-    if (prev.highlightApproved && !settings.highlightApproved) untagApprovedRows();
-    if (prev.highlightDraft    && !settings.highlightDraft)    untagDraftRows();
-
-    run();
+  function setClass(row, name, enabled) {
+    if (row.classList.contains(name) !== enabled) row.classList.toggle(name, enabled);
   }
 
-  // ─── Persistent settings via chrome.storage.sync ────────────────────────────
+  function scheduleRun() {
+    if (scheduled) return;
+    scheduled = true;
+    setTimeout(() => { scheduled = false; run(); }, 0);
+  }
 
   chrome.storage.sync.get(DEFAULT_SETTINGS, stored => {
-    settings = stored;
-    run();
+    settings = { ...DEFAULT_SETTINGS, ...stored };
+    scheduleRun();
   });
-
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'sync') return;
-    const updated = {};
-    for (const [key, { newValue }] of Object.entries(changes)) {
-      updated[key] = newValue;
+    for (const key of Object.keys(DEFAULT_SETTINGS)) {
+      if (key in changes) settings[key] = changes[key].newValue ?? DEFAULT_SETTINGS[key];
     }
-    applySettings({ ...settings, ...updated });
+    scheduleRun();
   });
 
-  // ─── Watch for GitHub's pjax navigation and dynamic content ─────────────────
-
-  const observer = new MutationObserver(() => { run(); });
-  observer.observe(document.body, { childList: true, subtree: true });
-
-  window.addEventListener('popstate',       () => { setTimeout(run, 300); });
-  document.addEventListener('turbo:load',   () => { setTimeout(run, 300); });
-  document.addEventListener('pjax:end',     () => { setTimeout(run, 300); });
-
+  const observer = new MutationObserver(scheduleRun);
+  observer.observe(document.body, {
+    childList: true, subtree: true, characterData: true,
+    attributes: true, attributeFilter: ['aria-label', 'aria-describedby', 'class'],
+  });
+  window.addEventListener('popstate', scheduleRun);
+  document.addEventListener('turbo:load', scheduleRun);
+  document.addEventListener('pjax:end', scheduleRun);
 })();

@@ -7,7 +7,7 @@
   --gha-green: #1a7f37;
   --gha-green-light: #2da44e;
   --gha-green-bg: #dafbe1;
-  --gha-green-bg-mid: #b6f0c5;
+  --gha-stripe: rgba(26, 127, 55, .08);
   --gha-green-border: #82e09a;
 
   --gha-draft-bg: #f6f8fa;
@@ -17,18 +17,16 @@
   --gha-draft-opacity: 0.6;
 }
 
-/* ── Keyframes ──────────────────────────────────────────────────────────── */
-
-@keyframes gha-bg-pulse {
-  0%, 100% { background-color: var(--gha-green-bg); }
-  50%       { background-color: var(--gha-green-bg-mid); }
-}
-
 /* ── PR List Row highlight ───────────────────────────────────────────────── */
 
 .gha-approved-row {
   background-color: var(--gha-green-bg) !important;
   border-left: 3px solid var(--gha-green-light) !important;
+}
+
+/* Diagonal stripes distinguish approved rows without passing checks. */
+.gha-approved-row.gha-checks-not-passing {
+  background-image: repeating-linear-gradient(135deg, transparent 0 10px, var(--gha-stripe) 10px 20px) !important;
 }
 
 /* The inner flex div needs the same bg so it doesn't bleed */
@@ -47,11 +45,6 @@
   font-weight: 700;
 }
 
-/* Animated subtle pulse for rows with more than 1 approval */
-.gha-approved-row-pulse {
-  animation: gha-bg-pulse 2.5s ease-in-out infinite !important;
-}
-
 /* ── Draft PR Row highlight ─────────────────────────────────────────────── */
 
 .gha-draft-row {
@@ -66,7 +59,7 @@
 }
 
 /* Style the "Draft" badge text to stand out */
-.gha-draft-row .tooltipped[aria-label="Draft"] {
+.gha-draft-row [aria-label*="Draft"] {
   color: var(--gha-draft-text) !important;
   font-weight: 600 !important;
 }
@@ -74,26 +67,93 @@
 /* ── Dark mode adjustments ──────────────────────────────────────────────── */
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --gha-green-bg: rgba(45, 164, 78, 0.12);
-    --gha-green-bg-mid: rgba(45, 164, 78, 0.22);
-    --gha-green-border: #2da44e;
-
+  [data-color-mode="auto"] {
+    --gha-green: #3fb950;
+    --gha-green-bg: #11251e;
+    --gha-stripe: rgba(108, 205, 143, .075);
     --gha-draft-bg: rgba(101, 109, 118, 0.12);
-    --gha-draft-bg-mid: rgba(101, 109, 118, 0.22);
     --gha-draft-border: #848d97;
     --gha-draft-text: #848d97;
   }
 }
 
-[data-color-mode="dark"],
-[data-color-mode="auto"][data-dark-theme] {
-  --gha-green-bg: rgba(45, 164, 78, 0.12) !important;
-  --gha-green-bg-mid: rgba(45, 164, 78, 0.22) !important;
-  --gha-green-border: #2da44e !important;
+[data-color-mode="dark"] {
+  --gha-green: #3fb950;
+  --gha-green-bg: #11251e;
+  --gha-stripe: rgba(108, 205, 143, .075);
+  --gha-draft-bg: rgba(101, 109, 118, 0.12);
+  --gha-draft-border: #848d97;
+  --gha-draft-text: #848d97;
+}
 
-  --gha-draft-bg: rgba(101, 109, 118, 0.12) !important;
-  --gha-draft-bg-mid: rgba(101, 109, 118, 0.22) !important;
-  --gha-draft-border: #848d97 !important;
-  --gha-draft-text: #848d97 !important;
+/* Only the animation layer clips its contents. GitHub menus can still overflow. */
+.gha-ship-row {
+  position: relative;
+}
+
+.gha-ship-vessel::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  width: 98px;
+  height: 44px;
+  background: var(--gha-ship-art, url("icons/cargo-ship.svg")) center / contain no-repeat;
+}
+
+.gha-voyage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Nudge the row contents while keeping its hover target and layout steady. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .gha-ship-row > :not(.gha-voyage) {
+    transition: translate 220ms ease-out;
+  }
+
+  .gha-ship-row:hover > :not(.gha-voyage) {
+    translate: -2px -1px;
+  }
+
+  .gha-ship-row:hover {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gha-green-light) 45%, transparent);
+  }
+}
+
+:not(.gha-ship-row) > .gha-voyage { display: none; }
+
+.gha-ship-vessel {
+  position: absolute;
+  top: calc(50% - 40px);
+  left: 0;
+  width: 270px;
+  height: 80px;
+  will-change: transform;
+}
+
+.gha-ship-vessel::after {
+  left: 38px;
+  top: 24px;
+  z-index: 1;
+  transform: rotate(4deg);
+}
+
+.gha-ship-vessel canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.gha-ship-breakers {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gha-voyage { display: none; }
+  .gha-ship-row > :not(.gha-voyage) { transition-property: none; }
 }
