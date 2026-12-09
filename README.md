@@ -8,6 +8,7 @@ A Chrome extension that makes approved and draft Pull Requests visually unmistak
 
 - **Approved PRs**: Green background highlight and left border accent; the approval count link gains a ✓ prefix
 - **Multi-approval pulse**: PRs with 2 or more approvals get an additional pulsing background animation (disabled when reduced motion is requested)
+- **Cargo ship**: Set a minimum approval count in the popup to show an animated 🚢 on approved, non-draft PRs that reach it. This setting applies to all repositories and is off until configured. The count is a visual cue, not a check of GitHub branch rules; GitHub decides whether a PR can merge. Reduced-motion preferences disable the animation.
 - **Draft PRs**: Gray background highlight and left border accent so drafts are immediately distinguishable
 - **Persistent settings**: A popup lets you toggle approved and draft highlighting independently — settings are saved across sessions via `chrome.storage.sync`
 - Works in both light and dark mode

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const DEFAULT_SETTINGS = { highlightApproved: true, highlightDraft: true };
+  const DEFAULT_SETTINGS = { highlightApproved: true, highlightDraft: true, shipMinApprovals: 0 };
   let settings = { ...DEFAULT_SETTINGS };
   let scheduled = false;
 
@@ -31,6 +31,8 @@
       setClass(row, 'gha-approved-row', approved);
       setClass(row, 'gha-approved-row-pulse', approved && Boolean(match) && Number(match[1]) > 1);
       setClass(row, 'gha-draft-row', draft);
+      const threshold = Number(settings.shipMinApprovals);
+      setClass(row, 'gha-ship-row', approved && !draft && Number.isInteger(threshold) && threshold > 0 && Boolean(match) && Number(match[1]) >= threshold);
     });
   }
 

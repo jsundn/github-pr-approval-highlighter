@@ -82,3 +82,18 @@ test('reads GitHub’s modern review badge and described approval count', () => 
   assert.ok(s.classes.has('gha-approved-row'));
   assert.ok(s.classes.has('gha-approved-row-pulse'));
 });
+
+test('shows the boat only when the configured approval count is met', () => {
+  const s = setup();
+  s.row.badges = [s.badge('1 review approval', 'Approved')];
+  s.flush();
+  assert.equal(s.classes.has('gha-ship-row'), false);
+  s.change({ shipMinApprovals: { newValue: 2 } }, 'sync'); s.flush();
+  assert.equal(s.classes.has('gha-ship-row'), false);
+  s.row.badges = [s.badge('2 review approvals', 'Approved')]; s.mutate(); s.flush();
+  assert.ok(s.classes.has('gha-ship-row'));
+  s.row.badges.push(s.badge('Draft pull request', '')); s.mutate(); s.flush();
+  assert.equal(s.classes.has('gha-ship-row'), false);
+  s.row.badges = [s.badge('approval', 'Approved')]; s.mutate(); s.flush();
+  assert.equal(s.classes.has('gha-ship-row'), false);
+});

@@ -24,6 +24,8 @@
       cursor: pointer;
       margin-bottom: 8px;
     }
+    input[type="number"] { width: 65px; padding: 4px; }
+    p { font-size: 12px; line-height: 1.4; color: #57606a; }
     input[type="checkbox"] {
       width: 14px;
       height: 14px;
@@ -42,6 +44,9 @@
     <input type="checkbox" id="highlightDraft" />
     Draft PRs
   </label>
+  <label for="shipMinApprovals">Boat: minimum approvals</label>
+  <input type="number" id="shipMinApprovals" min="1" max="100" placeholder="Off" aria-describedby="ship-help" />
+  <p id="ship-help">Set the repository’s required count. This setting applies to all repositories; GitHub checks the actual merge rules.</p>
   <script src="popup.js"></script>
 </body>
 </html>
