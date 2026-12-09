@@ -7,7 +7,7 @@ A Chrome extension that makes approved and draft Pull Requests visually unmistak
 ## Features
 
 - **Approved PRs**: Green background highlight and left border accent; the approval count link gains a ✓ prefix
-- **Multi-approval pulse**: PRs with 2 or more approvals get an additional pulsing background animation to stand out even more
+- **Multi-approval pulse**: PRs with 2 or more approvals get an additional pulsing background animation (disabled when reduced motion is requested)
 - **Draft PRs**: Gray background highlight and left border accent so drafts are immediately distinguishable
 - **Persistent settings**: A popup lets you toggle approved and draft highlighting independently — settings are saved across sessions via `chrome.storage.sync`
 - Works in both light and dark mode
@@ -25,7 +25,11 @@ A Chrome extension that makes approved and draft Pull Requests visually unmistak
 The extension injects a content script that runs on the GitHub PR list page (`/pulls`):
 
 - **Approved**: For each PR row, it looks for a `.tooltipped` element whose `aria-label` contains "approval" and whose visible text contains "approved" (e.g. "1 review approval"). Matching rows get a green background and left border accent, with a ✓ prefix added to the approval count link. Rows with 2 or more approvals also get a subtle pulsing background animation.
-- **Draft**: For each PR row, it looks for a `.tooltipped` element whose `aria-label` is exactly `"Draft"`. Matching rows get a gray background and left border accent.
+- **Draft**: For each PR row, it looks for a `.tooltipped` element whose `aria-label` contains `"Draft"` (including GitHub’s newer draft PR icon). Matching rows get a gray background and left border accent.
 
-Settings (toggle approved/draft highlighting) are stored in `chrome.storage.sync` and applied instantly whenever changed. A `MutationObserver` keeps watching for GitHub's dynamic page updates (SPA navigation).
+Settings (toggle approved/draft highlighting) are stored in `chrome.storage.sync` and applied instantly whenever changed. A `MutationObserver` keeps the highlights in sync with GitHub’s dynamic page updates (including status changes and SPA navigation).
+
+## Development
+
+Run the behavior checks with Node.js: `node --test test/content.test.js`. The extension relies on GitHub’s page markup, which may change over time. GitHub’s newer PR list can render review status differently; approval highlighting there has not yet been verified.
 

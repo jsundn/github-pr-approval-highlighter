@@ -3,7 +3,7 @@
   "name": "GitHub PR Approval Highlighter",
   "version": "1.1.0",
   "description": "Makes approved PRs visually unmistakable on GitHub",
-  "permissions": ["activeTab", "storage"],
+  "permissions": ["storage"],
   "action": {
     "default_popup": "popup.html"
   },
