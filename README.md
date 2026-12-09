@@ -7,7 +7,7 @@ A Chrome extension that makes approved and draft Pull Requests visually unmistak
 ## Features
 
 - **Approved PRs**: Green background highlight and left border accent; approved PRs without passing checks use diagonal stripes. The approval count link gains a ✓ prefix
-- **Cargo ship**: Set a minimum approval count in the popup to enable a cargo ship on approved, non-draft PRs that reach it and have all displayed checks passing. Pending, failed, missing or unrecognized check states hide the ship. Hover over the row to sail the ship across it with a wake. This setting applies to all repositories and is off until configured. The count is a visual cue, not a check of GitHub branch rules; GitHub decides whether a PR can merge. Reduced-motion preferences disable the animation.
+- **Cargo ship**: A cargo ship is enabled by default on non-draft PRs with at least one approval and all displayed checks passing. Change the minimum approval count in the popup, or clear the field to turn the boat off. Pending, failed, missing or unrecognized check states hide the ship. Hover over the row to sail the ship across it with a wake. This setting applies to all repositories. The count is a visual cue, not a check of GitHub branch rules; GitHub decides whether a PR can merge. Reduced-motion preferences disable the animation.
 - **Draft PRs**: Gray background highlight and left border accent so drafts are immediately distinguishable
 - **Persistent settings**: A popup lets you toggle approved and draft highlighting independently — settings are saved across sessions via `chrome.storage.sync`
 - Works in both light and dark mode

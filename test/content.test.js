@@ -115,3 +115,15 @@ test('requires all checks to be passing and responds to check state changes', ()
   s.row.badges = [approved, s.badge('18/19 checks passing', '')]; s.mutate(); s.flush();
   assert.equal(s.classes.has('gha-ship-row'), false);
 });
+
+
+test('enables the boat by default with one approval and respects an explicit off setting', () => {
+  const s = setup();
+  s.row.badges = [s.badge('1 review approval', 'Approved'), s.badge('19/19 checks passing', '19/19')];
+  s.flush();
+  assert.equal(s.classes.has('gha-ship-row'), true);
+  s.change({ shipMinApprovals: { newValue: 0 } }, 'sync'); s.flush();
+  assert.equal(s.classes.has('gha-ship-row'), false);
+  s.change({ shipMinApprovals: { newValue: undefined } }, 'sync'); s.flush();
+  assert.equal(s.classes.has('gha-ship-row'), true);
+});

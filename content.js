@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const DEFAULT_SETTINGS = { highlightApproved: true, highlightDraft: true, shipMinApprovals: 0 };
+  const DEFAULT_SETTINGS = { highlightApproved: true, highlightDraft: true, shipMinApprovals: 1 };
   let settings = { ...DEFAULT_SETTINGS };
   let scheduled = false;
 
