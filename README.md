@@ -12,9 +12,9 @@ A Chrome extension that makes approved and draft Pull Requests visually unmistak
 - **Persistent settings**: A popup lets you toggle approved and draft highlighting independently — settings are saved across sessions via `chrome.storage.sync`
 - Works in both light and dark mode
 
-## Local preview
+## Preview
 
-Open [preview.html](preview.html) in a browser and hover over the approved row. Move the pointer off the row to fade it out; hover again to replay. The preview uses the same stylesheet and ship renderer as the extension.
+Try the [interactive preview](https://jsundn.github.io/github-pr-approval-highlighter/preview.html) on GitHub Pages, or open [preview.html](preview.html) locally in a browser and hover over the approved row. Move the pointer off the row to fade it out; hover again to replay. The preview uses the same stylesheet and ship renderer as the extension.
 
 ## Installation
 
