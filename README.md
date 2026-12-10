@@ -1,4 +1,5 @@
 [![View demo](assets/view-demo.svg)](https://jsundn.github.io/github-pr-approval-highlighter/preview.html)
+[![Download extension ZIP](assets/download-extension.svg)](https://github.com/jsundn/github-pr-approval-highlighter/archive/refs/heads/main.zip)
 
 # GitHub PR Approval Highlighter
 
