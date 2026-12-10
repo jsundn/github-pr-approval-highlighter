@@ -1,4 +1,4 @@
-![A fictional pull request list showing review and check states, followed by a cargo ship animation on hover](assets/pr-highlighter-demo.gif)
+[![View demo](assets/view-demo.svg)](https://jsundn.github.io/github-pr-approval-highlighter/preview.html)
 
 # GitHub PR Approval Highlighter
 
