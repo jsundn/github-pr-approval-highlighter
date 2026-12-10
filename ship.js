@@ -11,10 +11,6 @@
   const gridHeight = 54;
   const cellSize = width / gridWidth;
   const stepTime = cellSize / speed;
-  if (globalThis.chrome?.runtime?.getURL) {
-    const art = chrome.runtime.getURL('icons/cargo-ship.svg');
-    document.documentElement.style.setProperty('--gha-ship-art', `url("${art}")`);
-  }
   let active = null;
 
   function stopVoyage() {
@@ -253,6 +249,10 @@
 
   function startVoyage(row) {
     stopVoyage();
+    if (globalThis.chrome?.runtime?.getURL) {
+      const art = chrome.runtime.getURL('icons/cargo-ship.svg');
+      document.documentElement.style.setProperty('--gha-ship-art', `url("${art}")`);
+    }
     const canvas = document.createElement('canvas');
     const breakers = document.createElement('canvas');
     breakers.className = 'gha-ship-breakers';
@@ -334,11 +334,30 @@
     render(start);
   }
 
-  document.addEventListener('pointerover', event => {
+  function onPointerOver(event) {
     if (reducedMotion.matches || event.pointerType === 'touch') return;
     const row = event.target.closest?.('.gha-ship-row');
     if (row && !row.contains(event.relatedTarget) && (active?.row !== row || active.leftAt !== null)) startVoyage(row);
-  });
+  }
+
+  let listening = false;
+  function updatePage() {
+    // The local and Pages previews use the renderer too. On GitHub itself,
+    // install the hover listener only while a pull-request list is open.
+    const enabled = window.location.hostname !== 'github.com' || /\/pulls(?:\/|$)/.test(window.location.pathname);
+    if (enabled && !listening) {
+      document.addEventListener('pointerover', onPointerOver);
+      listening = true;
+    } else if (!enabled && listening) {
+      document.removeEventListener('pointerover', onPointerOver);
+      listening = false;
+      stopVoyage();
+    }
+  }
+  window.addEventListener('popstate', updatePage);
+  document.addEventListener('turbo:load', updatePage);
+  document.addEventListener('pjax:end', updatePage);
+  updatePage();
   reducedMotion.addEventListener('change', stopVoyage);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopVoyage();
