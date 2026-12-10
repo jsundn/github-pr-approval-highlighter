@@ -9,8 +9,10 @@
     * { box-sizing: border-box; }
     body { margin: 0; color: #e6edf3; background: #0d1117; font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     .top { height: 64px; display: flex; align-items: center; gap: 16px; padding: 0 32px; border-bottom: 1px solid #30363d; background: #010409; }
-    .mark { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #e6edf3; color: #0d1117; font-weight: bold; font-size: 19px; }
-    .crumb { font-weight: 600; color: #e6edf3; } .sep, .muted { color: #8d96a0; }
+    .repo-link { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #57606a; border-radius: 6px; background: #21262d; color: #e6edf3; font-weight: 600; text-decoration: none; }
+    .repo-link:hover { background: #30363d; border-color: #8d96a0; }
+    .repo-link:focus-visible { outline: 3px solid #58a6ff; outline-offset: 3px; }
+    .repo-link svg { flex: 0 0 auto; fill: currentColor; }
     .nav { display: flex; gap: 28px; padding: 20px 36px 0; border-bottom: 1px solid #30363d; }
     .nav span { padding-bottom: 14px; color: #b1bac4; } .nav .current { color: #e6edf3; border-bottom: 2px solid #fd8c73; font-weight: 600; }
     .download-panel { display: flex; align-items: center; justify-content: space-between; gap: 20px; max-width: 1216px; margin: 24px auto 0; padding: 18px 22px; border: 1px solid #2d7545; border-radius: 8px; background: #10251a; }
@@ -47,7 +49,7 @@
     .comments { position: absolute; right: 20px; top: 23px; color: #8d96a0; font-size: 12px; }
     .hint { margin-top: 14px; color: #8d96a0; font-size: 12px; }
     /* The surrounding GitHub-like controls are decorative; the PRs are the focus. */
-    .top, .nav, .side-menu, .heading-actions, .search, .list-head { opacity: .42; }
+    .nav, .side-menu, .heading-actions, .search, .list-head { opacity: .42; }
     @media (max-width: 1256px) { .download-panel { margin-left: 20px; margin-right: 20px; } }
     @media (max-width: 600px) { .download-panel { align-items: stretch; flex-direction: column; } }
     @media (max-width: 850px) { .layout { display: block; padding: 20px; } .side-menu { display: none; } .mock-stamp { margin: 6px 0 26px 4px; } .filters { display: none; } }
@@ -55,7 +57,7 @@
   </style>
 </head>
 <body>
-  <header class="top"><span class="mark" aria-hidden="true">◕</span><span class="crumb">example <span class="sep">/</span> harbor</span><span class="muted">▾</span></header>
+  <header class="top"><a class="repo-link" href="https://github.com/jsundn/github-pr-approval-highlighter"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>Go to repo</a></header>
   <nav class="nav" aria-label="Repository"><span>Code</span><span>Issues</span><span class="current">Pull requests</span><span>Actions</span><span>Projects</span></nav>
   <section class="download-panel" aria-label="Download the extension">
     <div><strong>Like the preview? Get the real extension.</strong>
