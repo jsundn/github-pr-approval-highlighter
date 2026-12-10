@@ -14,8 +14,12 @@
     .nav { display: flex; gap: 28px; padding: 20px 36px 0; border-bottom: 1px solid #30363d; }
     .nav span { padding-bottom: 14px; color: #b1bac4; } .nav .current { color: #e6edf3; border-bottom: 2px solid #fd8c73; font-weight: 600; }
     .download-panel { display: flex; align-items: center; justify-content: space-between; gap: 20px; max-width: 1216px; margin: 24px auto 0; padding: 18px 22px; border: 1px solid #2d7545; border-radius: 8px; background: #10251a; }
-    .download-panel strong { display: block; color: #e6edf3; font-size: 16px; }
+    .download-panel > div > strong { display: block; color: #e6edf3; font-size: 16px; }
+    .install-steps strong { color: #e6edf3; }
     .download-panel p { margin: 5px 0 0; color: #b1bac4; font-size: 13px; line-height: 1.5; }
+    .install-steps { margin: 9px 0 0; padding-left: 20px; color: #b1bac4; font-size: 13px; line-height: 1.6; }
+    .install-steps li { min-height: 0; padding: 0; border: 0; }
+    .install-steps code { color: #e6edf3; font-size: 12px; }
     .download-button { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; border: 1px solid #3fb950; border-radius: 6px; background: #238636; color: #fff; font-size: 15px; font-weight: 700; text-decoration: none; }
     .download-button:hover { background: #2ea043; }
     .download-button:focus-visible { outline: 3px solid #58a6ff; outline-offset: 3px; }
@@ -52,7 +56,13 @@
   <header class="top"><span class="mark" aria-hidden="true">◕</span><span class="crumb">example <span class="sep">/</span> harbor</span><span class="muted">▾</span></header>
   <nav class="nav" aria-label="Repository"><span>Code</span><span>Issues</span><span class="current">Pull requests</span><span>Actions</span><span>Projects</span></nav>
   <section class="download-panel" aria-label="Download the extension">
-    <div><strong>Like the preview? Get the real extension.</strong><p>Download the repository ZIP, unzip it, then load the folder as an unpacked extension in Chrome or Brave.</p></div>
+    <div><strong>Like the preview? Get the real extension.</strong>
+      <ol class="install-steps">
+        <li>Download the ZIP and unzip it.</li>
+        <li>Open <code>brave://extensions</code> in Brave or <code>chrome://extensions</code> in Chrome.</li>
+        <li>Turn on <strong>Developer mode</strong>, select <strong>Load unpacked</strong>, and choose the unzipped folder.</li>
+      </ol>
+    </div>
     <a class="download-button" href="https://github.com/jsundn/github-pr-approval-highlighter/archive/refs/heads/main.zip">⬇ <span>Download extension ZIP</span></a>
   </section>
   <div class="layout">
