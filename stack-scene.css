@@ -1,0 +1,25 @@
+.stack-scene { position: absolute; inset: 0; overflow: visible; border-radius: inherit; z-index: 1; pointer-events: none; }
+/* The ordinary sprite is 98px wide. Map the 171-unit illustration onto the
+   same 12px berth, centerline and right-facing (mirrored) frame. */
+#harbor { position: absolute; overflow: visible; width: 310px; height: 114px; left: 12px; top: calc(50% - 16px);
+  transform-origin: 0 0; transform: scale(-.5730994152,.5730994152) translate(-271px,-46px);
+  display: none; pointer-events: none; z-index: 1; }
+.crane-active #harbor { display: block; }
+.crane-departed #floating-ship, .crane-departed #landing-ripple,
+.worker-leaving #worker-call, .worker-gone #worker-layer,
+.worker-leaving #floating-ship, .worker-leaving #landing-ripple { display: none; }
+.stack-voyage-host { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; z-index: 2; pointer-events: none; }
+/* Let the voyage crests pass across the existing row color and status stripes. */
+.stack-scene .stack-voyage-host.gha-ship-row:has(> .gha-voyage) {
+  background: var(--gha-swell-a, none), var(--gha-swell-b, none), transparent !important;
+}
+.stack-deck-at-sea { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#harbor text, .stack-deck-at-sea text { font: bold 6.3px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #202b34; }
+#harbor #worker-call text { font: 650 18px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #34372d; }
+.dock-off :is(#quay, #worker-layer, #worker-call),
+.loading-off :is(#crane-structure, #dock-rigging, #deck-load, #landing-ripple),
+.boat-off.loading-off #floating-ship { display: none; }
+#worker-reaction, .worker-reacts #worker-greeting { display: none; }
+.worker-reacts #worker-reaction { display: block; }
+
+@media (prefers-reduced-motion: reduce) { .crane-active #harbor, .stack-voyage-host { display: none; } }

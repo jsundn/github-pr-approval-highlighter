@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-color-mode="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stacked pull requests · example/harbor</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="stack-preview.css">
+  <link rel="stylesheet" href="stack-scene.css">
+  <link rel="stylesheet" href="stack-deck.css">
+  <script defer src="settings.js"></script>
+  <script defer src="ship.js"></script>
+  <script defer src="stack-deck.js"></script>
+  <script defer src="stack-scene.js"></script>
+  <script defer src="stack-preview.js"></script>
+</head>
+<body>
+  <header class="repo-bar"><div><span class="repo"><svg aria-hidden="true" viewBox="0 0 16 16" width="17" height="17"><path d="M3 2h9v12H4a2 2 0 0 1-2-2V4a2 2 0 0 1 1-2Zm0 9h9M5 5h4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg> example <b>/</b> <strong>harbor</strong></span><a href="preview.html">PR list preview <span aria-hidden="true">↗</span></a></div></header>
+  <main>
+    <h1>Pull requests</h1>
+    <p class="intro">Fictional repository with two dependency stacks, Saved views and Audit export. Hover over a stacked row to load its ship.</p>
+    <div class="toolbar">
+      <label class="scenario">Replay row
+        <select id="replay-row"></select>
+      </label>
+      <label class="scenario">Saved views scenario
+        <select id="scenario">
+          <option value="ready">All approved and passing</option>
+          <option value="failed">A check failed</option>
+          <option value="waiting">Waiting for review and checks</option>
+        </select>
+      </label>
+      <div class="motion-controls">
+        <button id="pause-crane" type="button">Pause loading</button>
+        <button id="replay" type="button"><span aria-hidden="true">↻</span> Replay animation</button>
+      </div>
+    </div>
+
+    <details class="animation-settings">
+      <summary>Animation settings</summary>
+      <fieldset disabled>
+        <legend>Play on hover</legend>
+        <label><input type="checkbox" id="animateBoat"> Boat voyages</label>
+        <label><input type="checkbox" id="animateDock"> Dock and worker</label>
+        <label><input type="checkbox" id="animateLoading"> Crane loading</label>
+        <button id="reset-animations" type="button">Reset animations</button>
+      </fieldset>
+    </details>
+    <section aria-labelledby="list-title">
+      <h2 id="list-title">Open pull requests</h2>
+      <ol id="pr-list"></ol>
+    </section>
+  </main>
+</body>
+</html>

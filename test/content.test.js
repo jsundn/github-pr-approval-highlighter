@@ -170,3 +170,19 @@ test('explicit failures sink only approved non-draft rows meeting the threshold'
   assert.ok(s.classes.has('gha-ship-row'));
   assert.equal(s.classes.has('gha-ship-failure'), false);
 });
+
+test('boat preferences preserve approvals, failure stripes and the saved minimum', () => {
+  const s = setup();
+  const approvals = s.badge('2 review approvals', 'Approved');
+  s.row.badges = [approvals, s.badge('1 failed check', '')];
+  s.change({ shipMinApprovals: { newValue: 2 }, animateBoat: { newValue: false } }, 'sync');
+  s.flush();
+  assert.deepEqual([...s.classes].sort(), ['gha-approved-row', 'gha-checks-not-passing']);
+  s.change({ animateDock: { newValue: false }, animateLoading: { newValue: false } }, 'sync');
+  s.change({ animateBoat: {} }, 'sync'); s.flush();
+  assert.ok(s.classes.has('gha-ship-row'));
+  assert.ok(s.classes.has('gha-ship-failure'));
+  s.row.badges = [s.badge('1 review approval', 'Approved'), s.badge('1/1 checks passing', '')];
+  s.mutate(); s.flush();
+  assert.equal(s.classes.has('gha-ship-row'), false);
+});

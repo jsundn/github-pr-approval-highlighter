@@ -1,38 +1,17 @@
-// Popup script — loads and saves highlight settings via chrome.storage.sync
-
-const DEFAULT_SETTINGS = {
-  highlightApproved: true,
-  highlightDraft: true,
-  shipMinApprovals: 1,
-};
-
-document.addEventListener('DOMContentLoaded', () => {
-  const approvedCheckbox = document.getElementById('highlightApproved');
-  const draftCheckbox    = document.getElementById('highlightDraft');
-
-  const shipInput = document.getElementById('shipMinApprovals');
-  if (!approvedCheckbox || !draftCheckbox || !shipInput) return;
-
-  // Populate checkboxes from stored settings
-  chrome.storage.sync.get(DEFAULT_SETTINGS, settings => {
-    approvedCheckbox.checked = settings.highlightApproved;
-    draftCheckbox.checked    = settings.highlightDraft;
-    shipInput.value = settings.shipMinApprovals > 0 ? settings.shipMinApprovals : '';
-  });
-
-  // Persist changes immediately on toggle
-  approvedCheckbox.addEventListener('change', () => {
-    chrome.storage.sync.set({ highlightApproved: approvedCheckbox.checked });
-  });
-
-  shipInput.addEventListener('change', () => {
-    const value = Number(shipInput.value);
-    const valid = Number.isInteger(value) && value >= 1 && value <= 100;
-    chrome.storage.sync.set({ shipMinApprovals: valid ? value : 0 });
-    if (!valid) shipInput.value = '';
-  });
-
-  draftCheckbox.addEventListener('change', () => {
-    chrome.storage.sync.set({ highlightDraft: draftCheckbox.checked });
-  });
+const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+const minimum = document.getElementById('shipMinApprovals');
+for (const input of checkboxes) {
+  input.addEventListener('change', () => highlighterSettings.write(input.id, input.checked));
+}
+minimum.addEventListener('change', () => {
+  const value = Number(minimum.value);
+  const valid = Number.isInteger(value) && value >= 1 && value <= 100;
+  if (!valid) minimum.value = '';
+  highlighterSettings.write(minimum.id, valid ? value : 0);
+});
+document.getElementById('reset-animations').addEventListener('click', highlighterSettings.resetAnimations);
+highlighterSettings.subscribe(settings => {
+  for (const input of checkboxes) input.checked = settings[input.id];
+  minimum.value = settings.shipMinApprovals > 0 ? settings.shipMinApprovals : '';
+  for (const fieldset of document.querySelectorAll('fieldset')) fieldset.disabled = false;
 });
