@@ -26,7 +26,8 @@
 
 /* Diagonal stripes distinguish approved rows without passing checks. */
 .gha-approved-row.gha-checks-not-passing {
-  background-image: repeating-linear-gradient(135deg, transparent 0 10px, var(--gha-stripe) 10px 20px) !important;
+  --gha-row-pattern: repeating-linear-gradient(135deg, transparent 0 10px, var(--gha-stripe) 10px 20px);
+  background-image: var(--gha-row-pattern) !important;
 }
 
 /* The inner flex div needs the same bg so it doesn't bleed */
@@ -107,18 +108,12 @@
   z-index: 2;
 }
 
-/* Nudge the row contents while keeping its hover target and layout steady. */
+/* Each passing crest is painted into the background, beneath all row content.
+   The final layer preserves the status pattern throughout the voyage. */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .gha-ship-row > :not(.gha-voyage) {
-    transition: translate 220ms ease-out;
-  }
-
-  .gha-ship-row:hover > :not(.gha-voyage) {
-    translate: -2px -1px;
-  }
-
-  .gha-ship-row:hover {
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gha-green-light) 45%, transparent);
+  .gha-ship-row:has(> .gha-voyage) {
+    background: var(--gha-swell-a, none), var(--gha-swell-b, none),
+      var(--gha-row-pattern, none) var(--gha-green-bg) !important;
   }
 }
 
@@ -164,5 +159,4 @@
 
 @media (prefers-reduced-motion: reduce) {
   .gha-voyage { display: none; }
-  .gha-ship-row > :not(.gha-voyage) { transition-property: none; }
 }

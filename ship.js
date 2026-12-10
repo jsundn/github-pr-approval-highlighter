@@ -22,6 +22,8 @@
     cancelAnimationFrame(active.frame);
     active.row.removeEventListener('pointerleave', leaveVoyage);
     active.overlay.remove();
+    active.row.style.removeProperty('--gha-swell-a');
+    active.row.style.removeProperty('--gha-swell-b');
     active = null;
   }
 
@@ -213,6 +215,42 @@
     return { step, paint };
   }
 
+  // The passing hull leaves a pair of broad surface crests in row coordinates.
+  // Each travels aft from the place it was shed, independent of the ship.
+  function createSurfaceSwell(row) {
+    const layers = ['--gha-swell-a', '--gha-swell-b'];
+    const crests = [null, null];
+    const interval = 1.12;
+    let lastEmission = -1;
+    return function paintSurface(time, bowX, immersion, opacity) {
+      const emission = Math.floor(time / interval);
+      if (emission !== lastEmission && immersion < .85) {
+        crests[emission % 2] = { start: time, x: bowX };
+        lastEmission = emission;
+      }
+      for (let i = 0; i < crests.length; i++) {
+        const crest = crests[i];
+        if (!crest) continue;
+        const age = (time - crest.start) / (2 * interval);
+        if (age >= 1) {
+          row.style.removeProperty(layers[i]);
+          crests[i] = null;
+          continue;
+        }
+        const spread = 38 + 154 * age;
+        const left = crest.x - spread;
+        const strength = opacity * Math.sin(Math.PI * age) ** 1.6;
+        // A wide, soft trough and an off-center lit face suggest displacement.
+        // Both horizontal tile edges are transparent, including on tall rows.
+        const image = `radial-gradient(ellipse 132% 110% at 132% 52%,
+          transparent 60%, rgb(9 53 46 / ${(.070 * strength).toFixed(3)}) 73%,
+          rgb(147 198 174 / ${(.094 * strength).toFixed(3)}) 83%,
+          transparent 99%)`;
+        row.style.setProperty(layers[i], `${image} left ${left.toFixed(1)}px center / ${spread.toFixed(1)}px 100% no-repeat`);
+      }
+    };
+  }
+
   function startVoyage(row) {
     stopVoyage();
     const canvas = document.createElement('canvas');
@@ -244,6 +282,7 @@
     const failed = row.classList.contains('gha-ship-failure');
     const duration = failed ? 3.4 : (endX - startX) / speed;
     if (failed) hull.style.transformOrigin = '70% 66%';
+    const paintSurface = createSurfaceSwell(row);
     let simulatedTime = 0;
     let lastPaint = -1;
 
@@ -285,6 +324,7 @@
       }
       if (time - lastPaint >= 1 / 32) {
         water.paint();
+        paintSurface(time, x + width - shipInset, immersion, fade * Math.min(1, (duration - time) / .7));
         lastPaint = time;
       }
       const surfaceOpacity = failed ? Math.min(1, (duration - time) / .7) : 1;

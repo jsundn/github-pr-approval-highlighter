@@ -13,7 +13,10 @@ function setup(failed = false) {
       remove() { this.isConnected = false; },
       setAttribute() {}, getContext: () => ctx };
   }
-  const row = { classList: { contains: name => name === 'gha-ship-row' || (failed && name === 'gha-ship-failure') }, contains: () => false,
+  const properties = new Map();
+  const row = { style: { setProperty: (name, value) => properties.set(name, value),
+    removeProperty: name => properties.delete(name), getPropertyValue: name => properties.get(name) || '' },
+    classList: { contains: name => name === 'gha-ship-row' || (failed && name === 'gha-ship-failure') }, contains: () => false,
     append(el) { this.overlay = el; },
     addEventListener(name, fn) { rowListeners[name] = fn; },
     removeEventListener(name) { delete rowListeners[name]; } };
@@ -62,4 +65,18 @@ test('failed checks sail for half a second, then tip the bow below a fixed surfa
   assert.match(vessel.style.transform, /scaleX\(-1\)/);
   s.step(2700); assert.match(hull.style.transform, /translateY\(64px\)/);
   s.step(3450); assert.equal(overlay.isConnected, false);
+});
+
+test('paints the surface behind the ship and clears it when the voyage ends', () => {
+  const s = setup();
+  assert.equal(s.row.style.getPropertyValue('--gha-swell-a'), '');
+  s.enter(); s.step(700);
+  const a = s.row.style.getPropertyValue('--gha-swell-a');
+  assert.match(a, /radial-gradient/);
+  s.step(1400);
+  assert.notEqual(s.row.style.getPropertyValue('--gha-swell-a'), a);
+  assert.match(s.row.style.getPropertyValue('--gha-swell-b'), /radial-gradient/);
+  s.leave(); s.step(2400);
+  assert.equal(s.row.style.getPropertyValue('--gha-swell-a'), '');
+  assert.equal(s.row.style.getPropertyValue('--gha-swell-b'), '');
 });
