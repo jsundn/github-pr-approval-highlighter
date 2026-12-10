@@ -6,12 +6,16 @@
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      width: 220px;
+      width: 255px;
       padding: 12px 16px;
       margin: 0;
       color: #24292f;
     }
-    h3 {
+    fieldset { border: 0; padding: 0; margin: 0 0 15px; }
+    legend { padding: 0; }
+    button { font: inherit; font-size: 12px; cursor: pointer; }
+    a { color: #0969da; }
+    legend {
       margin: 0 0 12px;
       font-size: 13px;
       font-weight: 600;
@@ -35,7 +39,8 @@
   </style>
 </head>
 <body>
-  <h3>Highlight Settings</h3>
+  <fieldset disabled>
+  <legend>Highlight settings</legend>
   <label>
     <input type="checkbox" id="highlightApproved" />
     Approved PRs
@@ -44,9 +49,19 @@
     <input type="checkbox" id="highlightDraft" />
     Draft PRs
   </label>
-  <label for="shipMinApprovals">Boat: minimum approvals</label>
-  <input type="number" id="shipMinApprovals" min="1" max="100" placeholder="Off" aria-describedby="ship-help" />
-  <p id="ship-help">The default is 1 approval; clear the field to turn the boat off. On hover, the ship sails when checks pass and sinks when they fail. This setting applies to all repositories; GitHub checks the actual merge rules.</p>
+  </fieldset>
+  <fieldset disabled>
+    <legend>Animations</legend>
+    <label><input type="checkbox" id="animateBoat">Boat voyages</label>
+    <label for="shipMinApprovals">Minimum approvals for a voyage</label>
+    <input type="number" id="shipMinApprovals" min="1" max="100" placeholder="Off" aria-describedby="ship-help">
+    <p id="ship-help">Applies to all repositories. An empty field turns voyages off.</p>
+    <label><input type="checkbox" id="animateDock">Dock and worker</label>
+    <label><input type="checkbox" id="animateLoading">Crane loading</label>
+    <p>Dock and loading apply to the <a href="stack-preview.html" target="_blank" rel="noopener">stack preview</a>.</p>
+    <button id="reset-animations" type="button">Reset animations</button>
+  </fieldset>
+  <script src="settings.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

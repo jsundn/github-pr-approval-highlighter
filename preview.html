@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pull requests · example/harbor</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="stack-scene.css">
+  <link rel="stylesheet" href="stack-deck.css">
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; color: #e6edf3; background: #0d1117; font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
@@ -41,6 +43,19 @@
     .list-head .select-all { width: 16px; height: 16px; accent-color: #238636; }
     ul { list-style: none; margin: 0; padding: 0; border: 1px solid #30363d; border-radius: 0 0 6px 6px; overflow: hidden; }
     li { min-height: 88px; padding: 17px 72px 15px 70px; border-bottom: 1px solid #30363d; position: relative; }
+    /* The backing cards sit in the existing page margin behind the list. */
+    body { position: relative; isolation: isolate; }
+    ul[aria-label="Pull requests"] { overflow: visible; }
+    ul[aria-label="Pull requests"] > li:last-child { border-radius: 0 0 5px 5px; }
+    .page-stack-cards { inset: auto; }
+    .stack-position {
+      position: absolute; top: 44px; left: 16px;
+      display: inline-flex; gap: 4px; align-items: center;
+      padding: 2px 4px; border: 1px solid #405249; border-radius: 4px;
+      color: #b7c8be; background: #192922;
+      font: 10px/12px ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .stack-position svg { width: 10px; height: 12px; }
     li:last-child { border-bottom: 0; } .checkbox { position: absolute; top: 21px; left: 18px; width: 16px; height: 16px; border: 1px solid #6e7681; border-radius: 4px; background: #0d1117; }
     .pr-icon { position: absolute; top: 19px; left: 44px; color: #3fb950; } .draft .pr-icon { color: #8d96a0; }
     h3 { margin: 0; line-height: 21px; font-size: 15px; } a { color: #e6edf3; text-decoration: none; } h3 a:hover { color: #58a6ff; text-decoration: underline; }
@@ -77,12 +92,16 @@
       <ul role="list" aria-label="Pull requests">
         <li id="example-list-view-node-1"><span class="checkbox" aria-hidden="true"></span><span class="pr-icon" aria-hidden="true">⑂</span><div><h3><a data-testid="listitem-title-link" href="#review">Improve search results for new arrivals</a></h3><div class="meta"><span>#104 · <a data-testid="author-filter-link" href="#review">alex</a> opened 2 hours ago · </span><span data-testid="review-decision-icon"><button aria-label="Filter by review: Review required">Review required</button></span><span> · </span><button data-testid="checks-status-badge-button" aria-label="12/12 checks passing"><span class="dot"></span> &nbsp;12/12</button></div></div><span class="comments">▢ &nbsp; 3</span></li>
         <li id="example-list-view-node-2" class="gha-approved-row gha-checks-not-passing"><span class="checkbox" aria-hidden="true"></span><span class="pr-icon" aria-hidden="true">⑂</span><div><h3><a data-testid="listitem-title-link" href="#pending">Add a compact view for collections</a></h3><div class="meta"><span>#103 · <a data-testid="author-filter-link" href="#pending">sam</a> opened yesterday · </span><span data-testid="review-decision-icon"><button aria-label="Filter by review: Approved" aria-describedby="review-103">Approved</button><span id="review-103" role="tooltip" hidden>1 review approval</span></span><span> · </span><button data-testid="checks-status-badge-button" aria-label="11/12 checks passing"><span class="dot pending"></span> &nbsp;11/12</button></div></div><span class="comments">▢ &nbsp; 5</span></li>
-        <li id="example-list-view-node-3" class="gha-approved-row gha-ship-row"><span class="checkbox" aria-hidden="true"></span><span class="pr-icon" aria-hidden="true">⑂</span><div><h3><a data-testid="listitem-title-link" href="#approved">Polish the welcome screen</a></h3><div class="meta"><span>#102 · <a data-testid="author-filter-link" href="#approved">taylor</a> opened yesterday · </span><span data-testid="review-decision-icon"><button aria-label="Filter by review: Approved" aria-describedby="review-102">Approved</button><span id="review-102" role="tooltip" hidden>1 review approval</span></span><span> · </span><button data-testid="checks-status-badge-button" aria-label="12/12 checks passing"><span class="dot"></span> &nbsp;12/12</button></div></div><span class="comments">▢ &nbsp; 2</span></li>
-        <li id="example-failed" class="gha-approved-row gha-checks-not-passing gha-ship-row gha-ship-failure"><span class="checkbox" aria-hidden="true"></span><span class="pr-icon" aria-hidden="true">⑂</span><div><h3><a data-testid="listitem-title-link" href="#example-failed">Keep saved filters after a refresh</a></h3><div class="meta"><span>#105 · <a data-testid="author-filter-link" href="#example-failed">riley</a> opened today · </span><span data-testid="review-decision-icon"><button aria-label="Filter by review: Approved" aria-describedby="review-105">Approved</button><span id="review-105" role="tooltip" hidden>1 review approval</span></span><span> · </span><button data-testid="checks-status-badge-button" aria-label="1 of 12 checks failed" style="--checks-icon-color: var(--bgColor-danger-emphasis, var(--color-scale-red-5))"><span class="dot failed"></span> &nbsp;1 failed</button></div></div><span class="comments">▢ &nbsp; 4</span></li>
+        <li id="example-list-view-node-3" data-preview-stack="Welcome flow" data-preview-stack-size="2" aria-description="Part of the fictional Welcome flow stack." data-voyage-approvals="1" class="gha-approved-row"><span class="checkbox" aria-hidden="true"></span><span class="pr-icon" aria-hidden="true">⑂</span><span class="stack-position" role="img" aria-label="Pull request stack, position 1 of 2" title="Welcome flow · 1 of 2"><svg aria-hidden="true" viewBox="0 0 12 14" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"><path d="m1 4 5-2.5L11 4 6 6.5ZM1 7l5 2.5L11 7M1 10l5 2.5 5-2.5"/></svg><span aria-hidden="true">1/2</span></span><div><h3><a data-testid="listitem-title-link" href="#approved">Polish the welcome screen</a></h3><div class="meta"><span>#102 · <a data-testid="author-filter-link" href="#approved">taylor</a> opened yesterday · </span><span data-testid="review-decision-icon"><button aria-label="Filter by review: Approved" aria-describedby="review-102">Approved</button><span id="review-102" role="tooltip" hidden>1 review approval</span></span><span> · </span><button data-testid="checks-status-badge-button" aria-label="12/12 checks passing"><span class="dot"></span> &nbsp;12/12</button></div></div><span class="comments">▢ &nbsp; 2</span></li>
+        <li id="example-failed" data-preview-stack="Saved filters" data-preview-stack-size="3" aria-description="Part of the fictional Saved filters stack." data-voyage-approvals="1" class="gha-approved-row gha-checks-not-passing gha-ship-failure"><span class="checkbox" aria-hidden="true"></span><span class="pr-icon" aria-hidden="true">⑂</span><span class="stack-position" role="img" aria-label="Pull request stack, position 3 of 3" title="Saved filters · 3 of 3"><svg aria-hidden="true" viewBox="0 0 12 14" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"><path d="m1 4 5-2.5L11 4 6 6.5ZM1 7l5 2.5L11 7M1 10l5 2.5 5-2.5"/></svg><span aria-hidden="true">3/3</span></span><div><h3><a data-testid="listitem-title-link" href="#example-failed">Keep saved filters after a refresh</a></h3><div class="meta"><span>#105 · <a data-testid="author-filter-link" href="#example-failed">riley</a> opened today · </span><span data-testid="review-decision-icon"><button aria-label="Filter by review: Approved" aria-describedby="review-105">Approved</button><span id="review-105" role="tooltip" hidden>1 review approval</span></span><span> · </span><button data-testid="checks-status-badge-button" aria-label="1 of 12 checks failed" style="--checks-icon-color: var(--bgColor-danger-emphasis, var(--color-scale-red-5))"><span class="dot failed"></span> &nbsp;1 failed</button></div></div><span class="comments">▢ &nbsp; 4</span></li>
         <li id="example-list-view-node-4" class="gha-draft-row draft"><span class="checkbox" aria-hidden="true"></span><span class="pr-icon" aria-label="Draft pull request">⑂</span><div><h3><a data-testid="listitem-title-link" href="#draft">Explore an easier onboarding flow</a></h3><div class="meta"><span>#101 · <a data-testid="author-filter-link" href="#draft">morgan</a> opened 2 days ago · Draft · </span><span data-testid="review-decision-icon"><button aria-label="Filter by review: Review required">Review required</button></span></div></div><span class="comments">▢ &nbsp; 1</span></li>
       </ul><p class="hint">Fictional example · The controls are decorative. Hover over the green checks to see the ship sail, or the failed-check row to see it sink bow-first.</p>
     </main>
   </div>
+  <script src="settings.js"></script>
   <script src="ship.js"></script>
+  <script src="stack-deck.js"></script>
+  <script src="stack-scene.js"></script>
+  <script src="preview.js"></script>
 </body>
 </html>

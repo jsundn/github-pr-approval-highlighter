@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const DEFAULT_SETTINGS = { highlightApproved: true, highlightDraft: true, shipMinApprovals: 1 };
+  const DEFAULT_SETTINGS = { highlightApproved: true, highlightDraft: true, shipMinApprovals: 1, animateBoat: true };
   let settings = { ...DEFAULT_SETTINGS };
   let scheduled = false;
 
@@ -32,7 +32,7 @@
       setClass(row, 'gha-draft-row', isList && settings.highlightDraft && draft);
       const threshold = Number(settings.shipMinApprovals);
       const checks = checkStatus(badges);
-      const eligible = approved && !draft && Number.isInteger(threshold) && threshold > 0
+      const eligible = settings.animateBoat && approved && !draft && Number.isInteger(threshold) && threshold > 0
         && Boolean(match) && Number(match[1]) >= threshold;
       setClass(row, 'gha-checks-not-passing', approved && !draft && checks !== 'passed');
       setClass(row, 'gha-ship-failure', eligible && checks === 'failed');

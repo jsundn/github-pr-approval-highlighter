@@ -1,0 +1,16 @@
+/* Card stock, edges and spacing shared by both local PR previews. */
+.stack-cards { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.stack-card {
+  position: absolute;
+  inset: calc(var(--depth) * 3px) 0;
+  transform: translateX(calc(var(--depth) * 3px));
+  border: 1px solid #3b494e;
+  border-radius: 8px 0 0 8px / 11px 0 0 11px;
+  background: #253034;
+  box-shadow: 1px 1px 2px #01040945;
+}
+.pr-stack > .pr-row, [data-preview-stack]:has(> .stack-position) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.stack-card:first-child { background: #1d272b; border-color: #303c42; box-shadow: 1px 1px 3px #01040940; }
