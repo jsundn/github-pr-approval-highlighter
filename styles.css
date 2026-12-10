@@ -91,8 +91,7 @@
   position: relative;
 }
 
-.gha-ship-vessel::after {
-  content: "";
+.gha-ship-hull {
   position: absolute;
   pointer-events: none;
   width: 98px;
@@ -134,7 +133,17 @@
   will-change: transform;
 }
 
-.gha-ship-vessel::after {
+.gha-ship-hull-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.gha-ship-hull-layer.gha-submerging {
+  mask-image: linear-gradient(to bottom, black 0 56px, transparent 61px);
+}
+
+.gha-ship-hull {
   left: 38px;
   top: 24px;
   z-index: 1;
