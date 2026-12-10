@@ -13,6 +13,16 @@
     .crumb { font-weight: 600; color: #e6edf3; } .sep, .muted { color: #8d96a0; }
     .nav { display: flex; gap: 28px; padding: 20px 36px 0; border-bottom: 1px solid #30363d; }
     .nav span { padding-bottom: 14px; color: #b1bac4; } .nav .current { color: #e6edf3; border-bottom: 2px solid #fd8c73; font-weight: 600; }
+    .download-panel { display: flex; align-items: center; justify-content: space-between; gap: 20px; max-width: 1216px; margin: 24px auto 0; padding: 18px 22px; border: 1px solid #2d7545; border-radius: 8px; background: #10251a; }
+    .download-panel > div > strong { display: block; color: #e6edf3; font-size: 16px; }
+    .install-steps strong { color: #e6edf3; }
+    .download-panel p { margin: 5px 0 0; color: #b1bac4; font-size: 13px; line-height: 1.5; }
+    .install-steps { margin: 9px 0 0; padding-left: 20px; color: #b1bac4; font-size: 13px; line-height: 1.6; }
+    .install-steps li { min-height: 0; padding: 0; border: 0; }
+    .install-steps code { color: #e6edf3; font-size: 12px; }
+    .download-button { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; border: 1px solid #3fb950; border-radius: 6px; background: #238636; color: #fff; font-size: 15px; font-weight: 700; text-decoration: none; }
+    .download-button:hover { background: #2ea043; }
+    .download-button:focus-visible { outline: 3px solid #58a6ff; outline-offset: 3px; }
     .layout { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; padding: 32px; }
     .mock-stamp { display: block; width: fit-content; max-width: 100%; margin: 10px 0 34px 4px; padding: 9px 13px 8px; border: 3px double #f0ad4e; border-radius: 5px; background: #291f11; color: #ffd28b; font-size: 19px; font-weight: 900; letter-spacing: .08em; line-height: 1.1; text-align: center; transform: rotate(-5deg); }
     .mock-stamp small { display: block; margin-top: 5px; font-size: 10px; font-weight: 600; letter-spacing: .02em; text-transform: none; }
@@ -36,6 +46,8 @@
     .meta button { border: 0; padding: 0; background: none; color: inherit; font: inherit; } .meta .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: #3fb950; } .meta .pending { background: #d29922; }
     .comments { position: absolute; right: 20px; top: 23px; color: #8d96a0; font-size: 12px; }
     .hint { margin-top: 14px; color: #8d96a0; font-size: 12px; }
+    @media (max-width: 1256px) { .download-panel { margin-left: 20px; margin-right: 20px; } }
+    @media (max-width: 600px) { .download-panel { align-items: stretch; flex-direction: column; } }
     @media (max-width: 850px) { .layout { display: block; padding: 20px; } .side-menu { display: none; } .mock-stamp { margin: 6px 0 26px 4px; } .filters { display: none; } }
     @media (max-width: 520px) { .top { padding: 0 16px; } .nav { padding-left: 16px; gap: 16px; } li { padding-right: 35px; } .comments, .heading-actions { display: none; } }
   </style>
@@ -43,6 +55,16 @@
 <body>
   <header class="top"><span class="mark" aria-hidden="true">◕</span><span class="crumb">example <span class="sep">/</span> harbor</span><span class="muted">▾</span></header>
   <nav class="nav" aria-label="Repository"><span>Code</span><span>Issues</span><span class="current">Pull requests</span><span>Actions</span><span>Projects</span></nav>
+  <section class="download-panel" aria-label="Download the extension">
+    <div><strong>Like the preview? Get the real extension.</strong>
+      <ol class="install-steps">
+        <li>Download the ZIP and unzip it.</li>
+        <li>Open <code>brave://extensions</code> in Brave or <code>chrome://extensions</code> in Chrome.</li>
+        <li>Turn on <strong>Developer mode</strong>, select <strong>Load unpacked</strong>, and choose the unzipped folder.</li>
+      </ol>
+    </div>
+    <a class="download-button" href="https://github.com/jsundn/github-pr-approval-highlighter/archive/refs/heads/main.zip">⬇ <span>Download extension ZIP</span></a>
+  </section>
   <div class="layout">
     <aside><div class="mock-stamp" role="note">MOCK PREVIEW<small>All PRs are fictional. Even the good ones.</small></div><div class="side-menu"><div class="selected">◉ &nbsp; Pull requests</div><div>◷ &nbsp; Authored by me</div><div>◎ &nbsp; Assigned to me</div><div>◌ &nbsp; Involves me</div><div>♧ &nbsp; Review requests</div><br><strong>Pages</strong><div>◫ &nbsp; Milestones</div><div>◇ &nbsp; Labels</div><div>▤ &nbsp; Stacks</div></div></aside>
     <main><div class="heading"><h1>All pull requests</h1><div class="heading-actions"><button class="mock-button" type="button" disabled>New agent session</button><button class="mock-button primary" type="button" disabled>New pull request</button></div></div>
@@ -53,7 +75,7 @@
         <li id="example-list-view-node-2" class="gha-approved-row gha-checks-not-passing"><span class="checkbox" aria-hidden="true"></span><span class="pr-icon" aria-hidden="true">⑂</span><div><h3><a data-testid="listitem-title-link" href="#pending">Add a compact view for collections</a></h3><div class="meta"><span>#103 · <a data-testid="author-filter-link" href="#pending">sam</a> opened yesterday · </span><span data-testid="review-decision-icon"><button aria-label="Filter by review: Approved" aria-describedby="review-103">Approved</button><span id="review-103" role="tooltip" hidden>1 review approval</span></span><span> · </span><button data-testid="checks-status-badge-button" aria-label="11/12 checks passing"><span class="dot pending"></span> &nbsp;11/12</button></div></div><span class="comments">▢ &nbsp; 5</span></li>
         <li id="example-list-view-node-3" class="gha-approved-row gha-ship-row"><span class="checkbox" aria-hidden="true"></span><span class="pr-icon" aria-hidden="true">⑂</span><div><h3><a data-testid="listitem-title-link" href="#approved">Polish the welcome screen</a></h3><div class="meta"><span>#102 · <a data-testid="author-filter-link" href="#approved">taylor</a> opened yesterday · </span><span data-testid="review-decision-icon"><button aria-label="Filter by review: Approved" aria-describedby="review-102">Approved</button><span id="review-102" role="tooltip" hidden>1 review approval</span></span><span> · </span><button data-testid="checks-status-badge-button" aria-label="12/12 checks passing"><span class="dot"></span> &nbsp;12/12</button></div></div><span class="comments">▢ &nbsp; 2</span></li>
         <li id="example-list-view-node-4" class="gha-draft-row draft"><span class="checkbox" aria-hidden="true"></span><span class="pr-icon" aria-label="Draft pull request">⑂</span><div><h3><a data-testid="listitem-title-link" href="#draft">Explore an easier onboarding flow</a></h3><div class="meta"><span>#101 · <a data-testid="author-filter-link" href="#draft">morgan</a> opened 2 days ago · Draft · </span><span data-testid="review-decision-icon"><button aria-label="Filter by review: Review required">Review required</button></span></div></div><span class="comments">▢ &nbsp; 1</span></li>
-      </ul><p class="hint">Fictional example · The controls are decorative. Hover over the approved row with passing checks to see the boat.</p>
+      </ul><p class="hint">Fictional example · The controls are decorative. Hover over the approved row with passing checks to explore the highlight.</p>
     </main>
   </div>
   <script src="ship.js"></script>
