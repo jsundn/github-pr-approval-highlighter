@@ -46,6 +46,8 @@
     .meta button { border: 0; padding: 0; background: none; color: inherit; font: inherit; } .meta .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: #3fb950; } .meta .pending { background: #d29922; }
     .comments { position: absolute; right: 20px; top: 23px; color: #8d96a0; font-size: 12px; }
     .hint { margin-top: 14px; color: #8d96a0; font-size: 12px; }
+    /* The surrounding GitHub-like controls are decorative; the PRs are the focus. */
+    .top, .nav, .side-menu, .heading-actions, .search, .list-head { opacity: .42; }
     @media (max-width: 1256px) { .download-panel { margin-left: 20px; margin-right: 20px; } }
     @media (max-width: 600px) { .download-panel { align-items: stretch; flex-direction: column; } }
     @media (max-width: 850px) { .layout { display: block; padding: 20px; } .side-menu { display: none; } .mock-stamp { margin: 6px 0 26px 4px; } .filters { display: none; } }
