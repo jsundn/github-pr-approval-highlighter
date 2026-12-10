@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 
-function setup() {
+function setup(failed = false) {
   let now = 0, nextFrame, nextId = 0;
   const listeners = {}, rowListeners = {};
   const ctx = { createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} };
@@ -13,7 +13,7 @@ function setup() {
       remove() { this.isConnected = false; },
       setAttribute() {}, getContext: () => ctx };
   }
-  const row = { classList: { contains: () => true }, contains: () => false,
+  const row = { classList: { contains: name => name === 'gha-ship-row' || (failed && name === 'gha-ship-failure') }, contains: () => false,
     append(el) { this.overlay = el; },
     addEventListener(name, fn) { rowListeners[name] = fn; },
     removeEventListener(name) { delete rowListeners[name]; } };
@@ -46,4 +46,20 @@ test('finishes and removes the ship after sailing past the right edge', () => {
   const overlay = s.row.overlay;
   for (let time = 100; time <= 16000 && overlay.isConnected; time += 100) s.step(time);
   assert.equal(overlay.isConnected, false);
+});
+
+test('failed checks sail for half a second, then tip the bow below a fixed surface', () => {
+  const s = setup(true); s.enter();
+  const overlay = s.row.overlay, vessel = overlay.children[0];
+  const layer = vessel.children.find(child => child.className === 'gha-ship-hull-layer');
+  const hull = layer.children[0];
+  s.step(499); assert.equal(hull.style.transform, undefined);
+  s.step(500); assert.equal(hull.style.transform, undefined);
+  s.step(1300);
+  assert.match(layer.className, /gha-submerging/);
+  const mid = /translateY\(([\d.]+)px\) rotate\(([-.\d]+)deg\)/.exec(hull.style.transform);
+  assert.ok(Number(mid[1]) > 0 && Number(mid[2]) < 0);
+  assert.match(vessel.style.transform, /scaleX\(-1\)/);
+  s.step(2700); assert.match(hull.style.transform, /translateY\(64px\)/);
+  s.step(3450); assert.equal(overlay.isConnected, false);
 });

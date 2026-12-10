@@ -31,7 +31,7 @@ function setup() {
   vm.runInNewContext(fs.readFileSync('content.js', 'utf8'), { document, window, chrome, MutationObserver, setTimeout: fn => queue.push(fn) });
   const flush = () => { while (queue.length) queue.shift()(); };
   const badge = (label, text) => ({ getAttribute: name => name === 'aria-label' ? label : null, textContent: text });
-  return { row, classes, window, listeners, flush, badge, descriptions, mutate: () => observerCallback(), change: (...args) => changed(...args), observeOptions };
+  return { row, classes, window, listeners, flush, badge, descriptions, mutate: (records = [{ type: 'childList' }]) => observerCallback(records), change: (...args) => changed(...args), observeOptions };
 }
 
 test('reconciles approval and draft state as GitHub changes rows', () => {
@@ -104,7 +104,7 @@ test('requires all checks to be passing and responds to check state changes', ()
   const s = setup();
   const approved = s.badge('2 review approvals', 'Approved');
   s.change({ shipMinApprovals: { newValue: 2 } }, 'sync');
-  for (const label of ['18/19 checks passing', '1/19 checks failing', 'Checks pending', '0/0 checks passing', '']) {
+  for (const label of ['18/19 checks passing', 'Checks pending', '0/0 checks passing', '']) {
     s.row.badges = [approved, s.badge(label, '')]; s.mutate(); s.flush();
     assert.equal(s.classes.has('gha-ship-row'), false, label);
     assert.equal(s.classes.has('gha-checks-not-passing'), true, label);
@@ -126,4 +126,47 @@ test('enables the boat by default with one approval and respects an explicit off
   assert.equal(s.classes.has('gha-ship-row'), false);
   s.change({ shipMinApprovals: { newValue: undefined } }, 'sync'); s.flush();
   assert.equal(s.classes.has('gha-ship-row'), true);
+});
+
+test('uses the check badge color to distinguish a red tally from an amber one', () => {
+  const s = setup();
+  const approved = s.badge('2 review approvals', 'Approved');
+  let color = 'var(--bgColor-attention-emphasis, var(--color-scale-yellow-4))';
+  const check = {
+    getAttribute: name => ({ 'aria-label': '11/12 checks passing', 'data-testid': 'checks-status-badge-button' })[name],
+    style: { getPropertyValue: name => name === '--checks-icon-color' ? color : '' },
+    matches: selector => selector === '[data-testid="checks-status-badge-button"]',
+  };
+  s.row.badges = [approved, check]; s.flush();
+  assert.equal(s.classes.has('gha-ship-row'), false);
+  assert.ok(s.observeOptions.attributeFilter.includes('style'));
+  color = 'var(--bgColor-danger-emphasis, var(--color-scale-red-5))';
+  s.mutate([{ attributeName: 'style', target: check }]); s.flush();
+  assert.deepEqual([...s.classes].sort(), ['gha-approved-row', 'gha-checks-not-passing', 'gha-ship-failure', 'gha-ship-row']);
+  color = '';
+  s.mutate([{ attributeName: 'style', target: check }]); s.flush();
+  assert.equal(s.classes.has('gha-ship-row'), false);
+  assert.equal(s.classes.has('gha-ship-failure'), false);
+});
+
+test('explicit failures sink only approved non-draft rows meeting the threshold', () => {
+  const s = setup();
+  const approved = s.badge('2 review approvals', 'Approved');
+  const failure = s.badge('1/12 checks failing', '');
+  s.row.badges = [failure]; s.flush();
+  assert.equal(s.classes.has('gha-ship-row'), false);
+  s.row.badges.unshift(approved); s.mutate(); s.flush();
+  assert.ok(s.classes.has('gha-ship-failure'));
+  s.change({ shipMinApprovals: { newValue: 3 } }, 'sync'); s.flush();
+  assert.equal(s.classes.has('gha-ship-row'), false);
+  s.change({ shipMinApprovals: { newValue: 0 } }, 'sync'); s.flush();
+  assert.equal(s.classes.has('gha-ship-failure'), false);
+  s.change({ shipMinApprovals: { newValue: 2 } }, 'sync'); s.flush();
+  s.row.badges.push(s.badge('Draft pull request', '')); s.mutate(); s.flush();
+  assert.equal(s.classes.has('gha-ship-failure'), false);
+  s.row.badges = [approved, s.badge('0/12 checks failing', '')]; s.mutate(); s.flush();
+  assert.equal(s.classes.has('gha-ship-row'), false);
+  s.row.badges = [approved, s.badge('12/12 checks passing', '')]; s.mutate(); s.flush();
+  assert.ok(s.classes.has('gha-ship-row'));
+  assert.equal(s.classes.has('gha-ship-failure'), false);
 });

@@ -31,16 +31,35 @@
       setClass(row, 'gha-approved-row', approved);
       setClass(row, 'gha-draft-row', isList && settings.highlightDraft && draft);
       const threshold = Number(settings.shipMinApprovals);
-      // GitHub's list labels its check indicator, for example '18/19 checks
-      // passing'. Require a positive, complete count; unknown states fail closed.
-      const checksPassed = badges.some(el => {
-        const label = (el.getAttribute('aria-label') || '').trim();
-        const checks = label.match(/^(\d+)\s*\/\s*(\d+)\s+checks? passing$/i);
-        return checks && Number(checks[2]) > 0 && Number(checks[1]) === Number(checks[2]);
-      });
-      setClass(row, 'gha-checks-not-passing', approved && !draft && !checksPassed);
-      setClass(row, 'gha-ship-row', approved && !draft && checksPassed && Number.isInteger(threshold) && threshold > 0 && Boolean(match) && Number(match[1]) >= threshold);
+      const checks = checkStatus(badges);
+      const eligible = approved && !draft && Number.isInteger(threshold) && threshold > 0
+        && Boolean(match) && Number(match[1]) >= threshold;
+      setClass(row, 'gha-checks-not-passing', approved && !draft && checks !== 'passed');
+      setClass(row, 'gha-ship-failure', eligible && checks === 'failed');
+      setClass(row, 'gha-ship-row', eligible && checks !== 'unknown');
     });
+  }
+
+  function checkStatus(badges) {
+    let passed = false;
+    for (const badge of badges) {
+      const label = (badge.getAttribute('aria-label') || '').trim();
+      const failures = label.match(/^(\d+)(?:\s*(?:\/|of)\s*\d+)?\s+(?:checks? (?:(?:has |have )?failed|failing)|(?:failed|failing) checks?)\b/i);
+      if ((failures && Number(failures[1]) > 0) || /^(?:(?:all|some) )?checks? (?:failed|failing|have failed|were not successful)[.!]?$/i.test(label)) {
+        return 'failed';
+      }
+
+      // GitHub uses the same passing-count label on amber and red badges.
+      // Only the check indicator's own semantic color identifies a red tally.
+      if (badge.getAttribute('data-testid') === 'checks-status-badge-button') {
+        const color = badge.style.getPropertyValue('--checks-icon-color');
+        if (/--(?:bgColor-danger-emphasis|color-danger-(?:emphasis|fg)|color-scale-red-\d+)\b/i.test(color)) return 'failed';
+        if (/--(?:bgColor-attention-emphasis|color-attention-emphasis|color-scale-yellow-\d+)\b/i.test(color)) continue;
+      }
+      const tally = label.match(/^(\d+)\s*\/\s*(\d+)\s+checks? passing$/i);
+      if (tally && Number(tally[2]) > 0 && Number(tally[1]) === Number(tally[2])) passed = true;
+    }
+    return passed ? 'passed' : 'unknown';
   }
 
   function setClass(row, name, enabled) {
@@ -65,10 +84,15 @@
     scheduleRun();
   });
 
-  const observer = new MutationObserver(scheduleRun);
+  const observer = new MutationObserver(records => {
+    // Voyage layers update their transforms every frame. Only check badges
+    // need reclassification for an inline style change.
+    if (records.some(record => record.attributeName !== 'style' ||
+      record.target.matches('[data-testid="checks-status-badge-button"]'))) scheduleRun();
+  });
   observer.observe(document.body, {
     childList: true, subtree: true, characterData: true,
-    attributes: true, attributeFilter: ['aria-label', 'aria-describedby', 'class'],
+    attributes: true, attributeFilter: ['aria-label', 'aria-describedby', 'class', 'style'],
   });
   window.addEventListener('popstate', scheduleRun);
   document.addEventListener('turbo:load', scheduleRun);

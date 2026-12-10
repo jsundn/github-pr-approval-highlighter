@@ -96,7 +96,7 @@
       nextFoam[i + gridWidth] = Math.min(1, nextFoam[i + gridWidth] + amount * fraction);
     }
 
-    function step(thrust) {
+    function step(thrust, immersion) {
       phase += stepTime;
       for (let y = 1; y < gridHeight - 1; y++) {
         for (let x = 2; x < gridWidth - 1; x++) {
@@ -146,6 +146,15 @@
         next[propeller] += (.27 + .48 * eddy) * thrust;
         next[propeller + side * gridWidth + 2] -= .34 * eddy * thrust;
         shedFoam(stern, outlet, (.27 + .15 * eddy) * thrust);
+      }
+      // As the bow goes under, the intersection with the surface moves aft.
+      if (immersion > 0 && immersion < 1) {
+        const x = bow + Math.round((stern - bow) * immersion);
+        const displacement = Math.sin(Math.PI * immersion);
+        for (const edge of [nearSide, farSide]) {
+          shedFoam(x, edge[x], displacement * .72);
+          next[Math.round(edge[x]) * gridWidth + x] += displacement * .48;
+        }
       }
       const oldFoam = foam;
       foam = nextFoam;
@@ -214,6 +223,12 @@
     const vessel = document.createElement('span');
     vessel.className = 'gha-ship-vessel';
     vessel.append(canvas);
+    const hullLayer = document.createElement('span');
+    hullLayer.className = 'gha-ship-hull-layer';
+    const hull = document.createElement('span');
+    hull.className = 'gha-ship-hull';
+    hullLayer.append(hull);
+    vessel.append(hullLayer);
     vessel.append(breakers);
     const overlay = document.createElement('span');
     overlay.className = 'gha-voyage';
@@ -226,18 +241,35 @@
     const berth = 12;
     const startX = berth - (width - shipInset - shipWidth);
     const endX = overlay.clientWidth;
-    const duration = (endX - startX) / speed;
+    const failed = row.classList.contains('gha-ship-failure');
+    const duration = failed ? 3.4 : (endX - startX) / speed;
+    if (failed) hull.style.transformOrigin = '70% 66%';
     let simulatedTime = 0;
     let lastPaint = -1;
 
     function render(now) {
-      if (!overlay.isConnected || !row.classList.contains('gha-ship-row')) {
+      if (!overlay.isConnected || !row.classList.contains('gha-ship-row') ||
+          failed !== row.classList.contains('gha-ship-failure')) {
         stopVoyage();
         return;
       }
       const time = Math.max(0, (now - start) / 1000);
       const progress = Math.min(1, time / duration);
-      const x = startX + speed * time;
+      const sinkAge = failed ? Math.max(0, time - .5) : 0;
+      const immersion = Math.min(1, sinkAge / 2.2);
+      let travel = time;
+      let thrust = 1;
+      if (sinkAge > 0) {
+        const coast = Math.min(1, sinkAge / 1.6);
+        thrust = 1 - coast;
+        travel = .5 + .8 * (1 - thrust * thrust);
+        const pitch = Math.min(1, sinkAge / 1.55);
+        const degrees = 4 - 62 * pitch * pitch * (3 - 2 * pitch);
+        const depth = 8 * immersion + 56 * immersion * immersion;
+        if (hullLayer.className === 'gha-ship-hull-layer') hullLayer.className += ' gha-submerging';
+        hull.style.transform = `translateY(${depth}px) rotate(${degrees}deg)`;
+      }
+      const x = startX + speed * travel;
       vessel.style.transform = `translate3d(${x}px, 0, 0) scaleX(-1)`;
 
       const fade = active.leftAt === null ? 1 : Math.max(0, 1 - (now - active.leftAt) / 900);
@@ -248,14 +280,15 @@
       overlay.style.opacity = fade;
       simulatedTime = Math.max(simulatedTime, time - .12);
       while (simulatedTime + stepTime <= time) {
-        water.step(1);
+        water.step(thrust, immersion);
         simulatedTime += stepTime;
       }
       if (time - lastPaint >= 1 / 32) {
         water.paint();
         lastPaint = time;
       }
-      canvas.style.opacity = breakers.style.opacity = Math.min(1, time * 2);
+      const surfaceOpacity = failed ? Math.min(1, (duration - time) / .7) : 1;
+      canvas.style.opacity = breakers.style.opacity = Math.min(1, time * 2) * surfaceOpacity;
       active.frame = requestAnimationFrame(render);
     }
     render(start);
