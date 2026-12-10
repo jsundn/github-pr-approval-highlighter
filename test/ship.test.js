@@ -3,9 +3,9 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 
-function setup(failed = false) {
+function setup(failed = false, location = { hostname: 'example.test', pathname: '/' }) {
   let now = 0, nextFrame, nextId = 0;
-  const listeners = {}, rowListeners = {};
+  const listeners = {}, rowListeners = {}, windowListeners = {};
   const ctx = { createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} };
   function element(tag) {
     return { tag, style: {}, isConnected: true, clientWidth: 1000, children: [],
@@ -21,12 +21,13 @@ function setup(failed = false) {
     addEventListener(name, fn) { rowListeners[name] = fn; },
     removeEventListener(name) { delete rowListeners[name]; } };
   const document = { documentElement: { style: { setProperty() {} } },
-    createElement: element, addEventListener: (name, fn) => { listeners[name] = fn; } };
-  const context = { document, window: { matchMedia: () => ({ matches: false, addEventListener() {} }) },
+    createElement: element, addEventListener: (name, fn) => { listeners[name] = fn; },
+    removeEventListener: name => { delete listeners[name]; } };
+  const context = { document, window: { location, addEventListener: (name, fn) => { windowListeners[name] = fn; }, matchMedia: () => ({ matches: false, addEventListener() {} }) },
     performance: { now: () => now }, requestAnimationFrame: fn => { nextFrame = fn; return ++nextId; },
     cancelAnimationFrame() {}, Float32Array, Uint8ClampedArray, Math };
   vm.runInNewContext(fs.readFileSync('ship.js', 'utf8'), context);
-  return { row, enter() { listeners.pointerover({ pointerType: 'mouse', target: { closest: () => row }, relatedTarget: null }); },
+  return { row, listeners, windowListeners, location, enter() { listeners.pointerover({ pointerType: 'mouse', target: { closest: () => row }, relatedTarget: null }); },
     leave() { rowListeners.pointerleave(); }, step(ms) { now = ms; const fn = nextFrame; nextFrame = null; if (fn) fn(ms); } };
 }
 
@@ -79,4 +80,19 @@ test('paints the surface behind the ship and clears it when the voyage ends', ()
   s.leave(); s.step(2400);
   assert.equal(s.row.style.getPropertyValue('--gha-swell-a'), '');
   assert.equal(s.row.style.getPropertyValue('--gha-swell-b'), '');
+});
+
+
+test('enables ship hover only on GitHub /pulls routes, including SPA navigation', () => {
+  const s = setup(false, { hostname: 'github.com', pathname: '/owner/repo/issues' });
+  assert.equal(s.listeners.pointerover, undefined);
+  s.location.pathname = '/owner/repo/pulls';
+  s.listeners['turbo:load']();
+  assert.equal(typeof s.listeners.pointerover, 'function');
+  s.enter();
+  const overlay = s.row.overlay;
+  s.location.pathname = '/owner/repo/issues';
+  s.listeners['turbo:load']();
+  assert.equal(s.listeners.pointerover, undefined);
+  assert.equal(overlay.isConnected, false);
 });

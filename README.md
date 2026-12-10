@@ -29,7 +29,7 @@ The popup also opens the fictional [stack preview](stack-preview.html). Its anim
 
 ## How it works
 
-The extension injects a content script that runs on the GitHub PR list page (`/pulls`):
+The extension activates on `github.com` paths containing `/pulls` and stops observing page changes when you navigate elsewhere:
 
 - **Approved**: For each PR row, it looks for GitHub’s approved review badge, including the current list layout and the older tooltip layout. Matching rows get a green background and left border accent, with a ✓ prefix added to the approval count link.
 - **Draft**: For each PR row, it looks for a `.tooltipped` element whose `aria-label` contains `"Draft"` (including GitHub’s newer draft PR icon). Matching rows get a gray background and left border accent.
